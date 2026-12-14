@@ -245,6 +245,58 @@ public class PM_EdictGameTests : GameSessionFixture
     }
 
     [UnityTest]
+    public IEnumerator ED13_DoiThuTu_DoiLuatDuocChay()
+    {
+        GrantResearch(ResearchID.CodeOfLaw);
+        var em = Contain.edictManager;
+        em.CreateRule(Rule("Cho vào hết", new RuleActionData(RuleActionType.ImmigrationAdmit), Always));
+        em.CreateRule(Rule("Từ chối hết", new RuleActionData(RuleActionType.ImmigrationDeny), Always));
+
+        Assert.AreEqual(RuleAction.Admit, Contain.immigrationManager.ExplainSuggestion(HealthyApplicant(wealth: 20), out _));
+
+        ushort denyId = em.allEdicts[1].ruleID;
+        Assert.IsTrue(em.MoveRule(denyId, 0));
+        Assert.AreEqual("Từ chối hết", em.allEdicts[0].ruleName);
+        Assert.AreEqual(RuleAction.Deny, Contain.immigrationManager.ExplainSuggestion(HealthyApplicant(wealth: 20), out string reason),
+            "Đưa lên trên thì sắc lệnh đó khớp trước");
+        StringAssert.Contains("ưu tiên 1", reason);
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator ED14_BangSacLenh_TaoDuocNhanhNguocLai()
+    {
+        GrantResearch(ResearchID.CodeOfLaw);
+        var popup = UnityEngine.Object.FindFirstObjectByType<EdictPopupController>(FindObjectsInactive.Include);
+        if (popup == null)
+            Assert.Ignore("Scene test không có bảng Sắc lệnh");
+        popup.Show();
+        yield return null;
+
+        TMPro.TMP_Dropdown thenDd = popup.transform.Find("Window/CreateRulePanel/Body/Content/ThenRow/Dd_Action")?.GetComponent<TMPro.TMP_Dropdown>();
+        TMPro.TMP_Dropdown elseDd = popup.transform.Find("Window/CreateRulePanel/Body/Content/ElseRow/Dd_Action")?.GetComponent<TMPro.TMP_Dropdown>();
+        Assert.IsNotNull(thenDd, "Có dòng Thì");
+        Assert.IsNotNull(elseDd, "Có dòng Ngược lại");
+        Assert.AreEqual("Không làm gì", elseDd.options[0].text);
+
+        // Nhãn trong scene có thể dài hơn ("Từ chối nhập cư") -> tìm theo phần đầu
+        int admit = thenDd.options.FindIndex(o => o.text.StartsWith("Cho vào"));
+        int deny = elseDd.options.FindIndex(o => o.text.StartsWith("Từ chối"));
+        Assert.Greater(admit, 0);
+        Assert.Greater(deny, 0);
+        thenDd.value = admit;
+        elseDd.value = deny;
+        popup.transform.Find("Window/CreateRulePanel/Btn_Activate").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+        yield return null;
+
+        Assert.AreEqual(1, Contain.edictManager.activeCount, "Tạo được sắc lệnh");
+        Assert.AreEqual(RuleActionType.ImmigrationAdmit, Contain.edictManager.allEdicts[0].thenAction.type);
+        Assert.AreEqual(RuleActionType.ImmigrationDeny, Contain.edictManager.allEdicts[0].elseAction.type);
+        Assert.AreEqual(0, elseDd.value, "Tạo xong thì dòng Ngược lại về Không làm gì");
+        popup.Hide();
+    }
+
+    [UnityTest]
     public IEnumerator ED11_SacLenhThemThan_DuVangThiCoHieuLuc()
     {
         GrantResearch(ResearchID.CodeOfLaw);
@@ -274,20 +326,29 @@ public class PM_EdictGameTests : GameSessionFixture
     }
 
     [UnityTest]
-    public IEnumerator ED10_TanThu_TangVangVaBaoLoan()
+    public IEnumerator ED10_ThuThue_XoaDiu_DaBaiBo()
     {
         GrantResearch(ResearchID.CodeOfLaw);
-        Contain.edictManager.CreateRule(Rule("Tận thu", new RuleActionData(RuleActionType.ModifyGoldMonthly, 50f), Always));
+        var tax = new RuleActionData(RuleActionType.ModifyGoldMonthly, 50f);
+        var calm = new RuleActionData(RuleActionType.ReduceRiotRisk, 10f);
+        Assert.Less(Contain.edictManager.CreateRule(Rule("Tận thu", tax, Always)), 0, "Không tạo được Thu thêm thuế");
+        Assert.Less(Contain.edictManager.CreateRule(Rule("Xoa dịu", calm, Always)), 0, "Không tạo được Xoa dịu");
+
+        // Save cũ còn giữ hai sắc lệnh: nạp thẳng vào mảng, phải không có tác dụng
+        Contain.edictManager.allEdicts[0] = Rule("Tận thu", tax, Always);
+        Contain.edictManager.allEdicts[1] = Rule("Xoa dịu", calm, Always);
+        Contain.edictManager.activeCount = 2;
         Data.stockFood = 1000;
         Data.currentMonth = 3;
         PlaceAnywhere(BuildingType.WaterWell);   // tránh bạo loạn vì khát che mất kết quả
-        Data.treasuryGold = 0;
+        Data.treasuryGold = 100;
         Data.riotRiskMeter = 50f;   // giữa thang để công thức Riot GDD 9.6 không bị kẹp ở 0
 
         yield return AdvanceMonths(1);
-        Assert.GreaterOrEqual(Data.treasuryGold, 50);
-        float expected = 50f + 50f * EdictRules.TaxRiotPerGold + ResidentSocialSystem.LastRiotDelta;
-        Assert.AreEqual(expected, Data.riotRiskMeter, 0.01f, "Tận thu cộng thêm bạo loạn ngoài công thức Happiness");
+        // Hộ dân vẫn nộp tiền ăn vào kho (vài chục vàng), nhưng không còn +50 của Thu thêm thuế
+        Assert.Less(Data.treasuryGold, 150, "Thu thêm thuế không còn cộng vàng");
+        Assert.AreEqual(50f + ResidentSocialSystem.LastRiotDelta, Data.riotRiskMeter, 0.01f,
+            "Bạo loạn chỉ theo công thức Hạnh phúc, sắc lệnh đã bãi bỏ không cộng trừ");
     }
 
     [UnityTest]

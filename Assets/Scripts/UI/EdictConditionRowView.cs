@@ -39,6 +39,7 @@ public class EdictConditionRowView : MonoBehaviour
 
     public void Setup(RuleVariable[] variables, List<string> variableOptions, LogicalLink link, bool first, string defaultValue)
     {
+        WidenValueColumn();
         isFirst = first;
         _variables = variables;
         Link = first ? LogicalLink.None : (link == LogicalLink.None ? LogicalLink.AND : link);
@@ -117,6 +118,45 @@ public class EdictConditionRowView : MonoBehaviour
             inputValue.gameObject.SetActive(_values == null);
     }
 
+    private const float OperatorWidth = 84f;   // ô phép so sánh chỉ chứa 1 ký hiệu (=, ≠, ≥ ...)
+    private const float CaptionLeft = 12f;     // lề chữ trên ô (scene: 18 / 44 -> ô hẹp chỉ còn vài px cho chữ)
+    private const float CaptionRight = 36f;    // vừa tránh mũi tên (mũi tên cách mép phải 17-35px)
+
+    private static void TightenCaption(TMP_Dropdown dropdown)
+    {
+        if (dropdown == null || dropdown.captionText == null)
+            return;
+        RectTransform cap = dropdown.captionText.rectTransform;
+        cap.offsetMin = new Vector2(CaptionLeft, cap.offsetMin.y);
+        cap.offsetMax = new Vector2(-CaptionRight, cap.offsetMax.y);
+    }
+
+    /// <summary>
+    /// Ô phép so sánh trong scene rộng 119px cho 1 ký hiệu, ô giá trị chỉ 105px nên "Thợ thủ công" bị cắt:
+    /// thu ô so sánh lại (giữ mép trái) và nới ô giá trị sang trái đúng phần đó. Dòng nhân bản đã chỉnh sẵn thì bỏ qua.
+    /// </summary>
+    private void WidenValueColumn()
+    {
+        if (ddOperator == null || inputValue == null)
+            return;
+
+        RectTransform op = (RectTransform)ddOperator.transform;
+        float delta = op.rect.width - OperatorWidth;
+        if (delta <= 1f)
+            return;
+
+        TightenCaption(ddOperator);   // ô giá trị nhân bản từ ô này nên cũng được lề hẹp
+        float opLeft = op.anchoredPosition.x - op.sizeDelta.x * op.pivot.x;
+        op.sizeDelta = new Vector2(OperatorWidth, op.sizeDelta.y);
+        op.anchoredPosition = new Vector2(opLeft + OperatorWidth * op.pivot.x, op.anchoredPosition.y);
+
+        RectTransform val = (RectTransform)inputValue.transform;
+        float valLeft = val.anchoredPosition.x - val.sizeDelta.x * val.pivot.x - delta;
+        float valWidth = val.sizeDelta.x + delta;
+        val.sizeDelta = new Vector2(valWidth, val.sizeDelta.y);
+        val.anchoredPosition = new Vector2(valLeft + valWidth * val.pivot.x, val.anchoredPosition.y);
+    }
+
     private void EnsureValueDropdown()
     {
         if (_ddValue != null || ddOperator == null || inputValue == null)
@@ -166,7 +206,7 @@ public class EdictConditionRowView : MonoBehaviour
             txtLink.text = isFirst ? EdictRuleCatalog.GetLinkLabel(LogicalLink.None) : EdictRuleCatalog.GetLinkLabel(Link);
     }
 
-    private static void Fill(TMP_Dropdown dropdown, List<string> options)
+    private void Fill(TMP_Dropdown dropdown, List<string> options)
     {
         if (dropdown == null)
             return;
@@ -174,6 +214,54 @@ public class EdictConditionRowView : MonoBehaviour
         dropdown.ClearOptions();
         dropdown.AddOptions(options);
         dropdown.SetValueWithoutNotify(0);
+        FitToOptions(dropdown, options);
         dropdown.RefreshShownValue();
+    }
+
+    private const float CaptionMinFontRatio = 0.7f;
+    private const float ListExtraPadding = 12f;
+
+    /// <summary>
+    /// Ô dropdown hẹp (vd. ô giá trị) làm chữ bị cắt "Nôn...": nới danh sách thả xuống theo nhãn dài nhất
+    /// (ô nằm nửa phải dòng thì nới sang trái để không tràn khỏi cửa sổ), chữ trên ô tự thu nhỏ khi không vừa.
+    /// </summary>
+    private void FitToOptions(TMP_Dropdown dropdown, List<string> options)
+    {
+        TMP_Text caption = dropdown.captionText;
+        if (caption != null && !caption.enableAutoSizing)
+        {
+            caption.fontSizeMax = caption.fontSize;
+            caption.fontSizeMin = Mathf.Max(8f, caption.fontSize * CaptionMinFontRatio);
+            caption.enableAutoSizing = true;
+        }
+
+        RectTransform template = dropdown.template;
+        TMP_Text item = dropdown.itemText;
+        if (template == null || item == null)
+            return;
+
+        float ddWidth = ((RectTransform)dropdown.transform).rect.width;
+        float textWidth = item.rectTransform.rect.width;
+        float margin = textWidth > 0f ? ddWidth - textWidth : 40f;   // ô đánh dấu, thanh cuộn, lề
+
+        float longest = 0f;
+        foreach (string option in options)
+            longest = Mathf.Max(longest, item.GetPreferredValues(option).x);
+
+        float extra = Mathf.Max(0f, Mathf.Ceil(longest + margin + ListExtraPadding - ddWidth));
+
+        // Nửa phải của dòng -> mép phải giữ nguyên, danh sách mở rộng sang trái
+        float centerX = transform.InverseTransformPoint(dropdown.transform.position).x;
+        bool growLeft = centerX > ((RectTransform)transform).rect.center.x;
+
+        Vector2 pivot = template.pivot;
+        pivot.x = growLeft ? 1f : 0f;
+        template.pivot = pivot;
+        Vector2 pos = template.anchoredPosition;
+        pos.x = 0f;
+        template.anchoredPosition = pos;
+        Vector2 size = template.sizeDelta;
+        size.x = extra;
+        template.sizeDelta = size;
     }
 }

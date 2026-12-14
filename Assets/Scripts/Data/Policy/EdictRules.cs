@@ -31,19 +31,31 @@ public static class EdictRules
     private const float Epsilon = 0.0001f;
 
     // ===== Cái giá của sắc lệnh thành phố (Pillar 1) =====
-    public const float TaxRiotPerGold = 0.05f;          // Thu thêm 50 vàng -> +2.5 bạo loạn / tháng
     public const float SubsidyRiotPerGold = 0.04f;      // Trợ cấp 50 vàng -> -2 bạo loạn / tháng
-    public const int RiotReductionGoldPerPoint = 3;     // Xoa dịu 10 điểm -> 30 vàng / tháng
     public const int ReputationGoldPerPoint = 6;        // Uy tín +5 -> 30 vàng / tháng
     public const int ResourceGoldPerUnit = 2;           // Thêm tài nguyên mỗi tháng = mua bằng vàng
     public const float BoostRiotPerPercent = 0.05f;     // Tăng 20% sản xuất -> +1 bạo loạn / tháng
 
+    public const string RetiredSuffix = " - đã bãi bỏ, không còn hiệu lực";
+
+    /// <summary>
+    /// Sắc lệnh đã bãi bỏ (audit 14/12/2026): "Thu thêm thuế" + "Xoa dịu" ghép lại thành máy in tiền
+    /// (+20 vàng, −7,5 bạo loạn mỗi tháng), và cộng trừ bạo loạn trực tiếp đi ngược v0.3.
+    /// Thuế đã có Tòa thị chính + Ngân khố. Save cũ còn giữ thì sắc lệnh không có tác dụng.
+    /// </summary>
+    public static bool IsRetired(in RuleActionData action)
+    {
+        return action.type == RuleActionType.ReduceRiotRisk
+            || (action.type == RuleActionType.ModifyGoldMonthly && action.param0 > 0f);
+    }
+
     /// <summary>Số vàng sắc lệnh phải trả mỗi tháng để có hiệu lực (0 nếu không tốn vàng).</summary>
     public static int GetMonthlyGoldCost(in RuleActionData action)
     {
+        if (IsRetired(in action))
+            return 0;
         return action.type switch
         {
-            RuleActionType.ReduceRiotRisk => Mathf.CeilToInt(Mathf.Max(0f, action.param0) * RiotReductionGoldPerPoint),
             RuleActionType.ModifyReputation => Mathf.CeilToInt(Mathf.Max(0f, action.param0) * ReputationGoldPerPoint),
             RuleActionType.AddResourceMonthly => Mathf.CeilToInt(Mathf.Max(0f, action.param1) * ResourceGoldPerUnit),
             RuleActionType.ModifyGoldMonthly => action.param0 < 0f ? Mathf.RoundToInt(-action.param0) : 0,
@@ -54,12 +66,12 @@ public static class EdictRules
     /// <summary>Mô tả ngắn cái giá của hành động, để hiện trên thẻ sắc lệnh.</summary>
     public static string DescribeCost(in RuleActionData action)
     {
+        if (IsRetired(in action))
+            return string.Empty;
         switch (action.type)
         {
             case RuleActionType.ModifyGoldMonthly:
-                return action.param0 >= 0f
-                    ? $"bạo loạn +{action.param0 * TaxRiotPerGold:0.#}/tháng"
-                    : $"bạo loạn -{-action.param0 * SubsidyRiotPerGold:0.#}/tháng";
+                return $"bạo loạn -{-action.param0 * SubsidyRiotPerGold:0.#}/tháng";   // chỉ còn Trợ cấp (chi vàng)
             case RuleActionType.BoostProduction:
                 return action.param1 > 0f ? $"bạo loạn +{action.param1 * BoostRiotPerPercent:0.#}/tháng" : string.Empty;
             default:

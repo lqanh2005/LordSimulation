@@ -59,9 +59,7 @@ public class EdictPopupController : MonoBehaviour
         new ActionPreset("Tăng khai thác gỗ", RuleActionType.BoostProduction, (float)BuildingType.LumberCamp, 20f),
         new ActionPreset("Tăng khai thác mỏ", RuleActionType.BoostProduction, (float)BuildingType.Mine, 20f),
         new ActionPreset("Tăng bào chế thuốc", RuleActionType.BoostProduction, (float)BuildingType.Furnace, 20f),
-        new ActionPreset("Thu thêm thuế", RuleActionType.ModifyGoldMonthly, 50f),
         new ActionPreset("Trợ cấp dân chúng", RuleActionType.ModifyGoldMonthly, -50f),
-        new ActionPreset("Xoa dịu dân chúng", RuleActionType.ReduceRiotRisk, 10f),
         new ActionPreset("Củng cố uy tín", RuleActionType.ModifyReputation, 5f),
         new ActionPreset("Cho vào", RuleActionType.ImmigrationAdmit),
         new ActionPreset("Từ chối", RuleActionType.ImmigrationDeny),
@@ -73,6 +71,7 @@ public class EdictPopupController : MonoBehaviour
     private readonly List<EdictRuleCardView> cards = new List<EdictRuleCardView>();
     private readonly List<string> variableOptions = new List<string>();
     private RuleVariable[] variables;
+    private TMP_Dropdown ddElse;   // Dropdown "Ngược lại" dựng lúc chạy (nhân bản dòng "Thì")
     private LogicalLink pendingLink = LogicalLink.AND;
     private bool initialized;
 
@@ -133,6 +132,9 @@ public class EdictPopupController : MonoBehaviour
         foreach (RuleVariable variable in variables)
             variableOptions.Add(EdictRuleCatalog.GetVariableName(variable));
 
+        // Scene còn lưu preset Thu thêm thuế / Xoa dịu (đã bãi bỏ) -> bỏ khỏi danh sách
+        actionPresets = Array.FindAll(actionPresets, p => !EdictRules.IsRetired(new RuleActionData(p.type, p.param0, p.param1)));
+
         // Scene cũ còn lưu preset "Áp giải" (cùng mã với MANUAL REVIEW) -> đổi nhãn cho đúng
         for (int i = 0; i < actionPresets.Length; i++)
         {
@@ -158,6 +160,8 @@ public class EdictPopupController : MonoBehaviour
             ddAction.AddOptions(actionOptions);
             ddAction.SetValueWithoutNotify(0);
             ddAction.RefreshShownValue();
+
+            CreateElseRow();
         }
 
         if (btnClose != null) btnClose.onClick.AddListener(Hide);
@@ -176,6 +180,61 @@ public class EdictPopupController : MonoBehaviour
     private void OnEdictsChanged(object param)
     {
         RefreshRuleList();
+    }
+
+    private const string ElseLabel = "Ngược lại";
+    private const string ElseNoneOption = "Không làm gì";
+    private const float CompactRowSpacing = 16f;
+
+    /// <summary>
+    /// Dòng "Ngược lại" (GDD: Nếu / Thì / Ngược lại) nhân bản từ dòng "Thì" ngay bên dưới nó, trong cùng layout dọc
+    /// (khung cuộn tự dài ra). Mặc định "Không làm gì" = sắc lệnh không có nhánh Ngược lại.
+    /// </summary>
+    private void CreateElseRow()
+    {
+        if (ddElse != null || ddAction == null)
+            return;
+
+        Transform thenRow = ddAction.transform.parent;
+        if (thenRow == null || thenRow.parent == null)
+            return;
+
+        // Scene đặt các dòng cách nhau 40px: thêm dòng thứ tư thì bị nút Kích hoạt che -> thu khoảng cách lại
+        if (thenRow.parent.TryGetComponent(out VerticalLayoutGroup layout) && layout.spacing > CompactRowSpacing)
+            layout.spacing = CompactRowSpacing;
+
+        GameObject elseRow = Instantiate(thenRow.gameObject, thenRow.parent);
+        elseRow.name = "ElseRow";
+        elseRow.transform.SetSiblingIndex(thenRow.GetSiblingIndex() + 1);
+
+        ddElse = elseRow.transform.Find(ddAction.name)?.GetComponent<TMP_Dropdown>();
+        if (ddElse == null)
+            ddElse = elseRow.GetComponentInChildren<TMP_Dropdown>(true);
+        if (ddElse == null)
+            return;
+
+        // Nhãn chip: "Thì" -> "Ngược lại" (chip hẹp -> cho chữ tự thu nhỏ)
+        foreach (TMP_Text text in elseRow.GetComponentsInChildren<TMP_Text>(true))
+        {
+            if (text.transform.IsChildOf(ddElse.transform))
+                continue;
+            if (!text.enableAutoSizing)
+            {
+                text.fontSizeMax = text.fontSize;
+                text.fontSizeMin = Mathf.Max(8f, text.fontSize * 0.6f);
+                text.enableAutoSizing = true;
+            }
+            text.text = ElseLabel;
+        }
+
+        ddElse.onValueChanged.RemoveAllListeners();
+        List<string> options = new List<string>(actionPresets.Length + 1) { ElseNoneOption };
+        foreach (ActionPreset preset in actionPresets)
+            options.Add(preset.label);
+        ddElse.ClearOptions();
+        ddElse.AddOptions(options);
+        ddElse.SetValueWithoutNotify(0);
+        ddElse.RefreshShownValue();
     }
 
     // ==========================================
@@ -273,6 +332,19 @@ public class EdictPopupController : MonoBehaviour
 
         builder.ThenDo(preset.type, preset.param0, preset.param1);
 
+        int elseIndex = ddElse != null ? ddElse.value - 1 : -1;   // 0 = Không làm gì
+        if (elseIndex >= 0 && elseIndex < actionPresets.Length)
+        {
+            ActionPreset elsePreset = actionPresets[elseIndex];
+            if (elsePreset.type == preset.type && Mathf.Approximately(elsePreset.param0, preset.param0)
+                && Mathf.Approximately(elsePreset.param1, preset.param1))
+            {
+                SetStatus("Thì và Ngược lại đang giống nhau - bỏ điều kiện hoặc chọn hành động khác.", errorColor);
+                return;
+            }
+            builder.ElseDo(elsePreset.type, elsePreset.param0, elsePreset.param1);
+        }
+
         if (!builder.IsValid(out string error))
         {
             SetStatus(error, errorColor);
@@ -320,6 +392,12 @@ public class EdictPopupController : MonoBehaviour
             ddAction.RefreshShownValue();
         }
 
+        if (ddElse != null)
+        {
+            ddElse.SetValueWithoutNotify(0);
+            ddElse.RefreshShownValue();
+        }
+
         SetPendingLink(LogicalLink.AND);
         UpdateAddButton();
     }
@@ -362,9 +440,12 @@ public class EdictPopupController : MonoBehaviour
             EdictRuleCardView card = Instantiate(ruleCardTemplate, ruleListContent);
             card.name = $"RuleCard_{rule.ruleID}";
             card.gameObject.SetActive(true);
-            card.Bind(rule.ruleID, rule.ruleName, rule.isActive, links.ToString(), details.ToString());
+            // Số thứ tự ưu tiên trước tên: sắc lệnh xét trên → dưới
+            card.Bind(rule.ruleID, $"{i + 1}. {rule.ruleName}", rule.isActive, links.ToString(), details.ToString(),
+                i > 0, i < count - 1);
             card.ToggleRequested += OnToggleRule;
             card.DeleteRequested += OnDeleteRule;
+            card.MoveRequested += OnMoveRule;
             cards.Add(card);
         }
 
@@ -382,6 +463,15 @@ public class EdictPopupController : MonoBehaviour
     {
         if (edictManager != null)
             edictManager.RemoveRule(ruleId);
+    }
+
+    private void OnMoveRule(ushort ruleId, int delta)
+    {
+        if (edictManager == null)
+            return;
+        int index = edictManager.FindIndexById(ruleId);
+        if (index >= 0)
+            edictManager.MoveRule(ruleId, index + delta);   // MoveRule tự kẹp trong [0, số sắc lệnh - 1]
     }
 
     private static void DescribeRule(in EdictRuleData rule, StringBuilder links, StringBuilder details)
@@ -411,7 +501,7 @@ public class EdictPopupController : MonoBehaviour
 
         if (!rule.elseAction.IsNone)
         {
-            links.Append("\nElse");
+            links.Append("\nNgược lại");
             details.Append('\n').Append(EdictRuleCatalog.DescribeAction(in rule.elseAction));
         }
     }

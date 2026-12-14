@@ -45,6 +45,8 @@ public class EdictManager : MonoBehaviour
     {
         if (!EdictRules.EdictsUnlocked)
             return -1;
+        if (EdictRules.IsRetired(in rule.thenAction) || EdictRules.IsRetired(in rule.elseAction))
+            return -1;
         if (activeCount >= RuleLimit || activeCount >= MAX_EDICTS)
             return -1;
 
@@ -208,7 +210,7 @@ public class EdictManager : MonoBehaviour
                 productionBonus[target] = current + action.param1;
             }
 
-            if (applyMonthlyEffects)
+            if (applyMonthlyEffects && !EdictRules.IsRetired(in action))
             {
                 ApplyMonthlyEffect(in action, ref global);
                 GameEvents.Post(EventID.EdictTriggered, rule.ruleID);
@@ -219,6 +221,9 @@ public class EdictManager : MonoBehaviour
     private void ApplyMonthlyEffect(in RuleActionData action, ref GlobalSystemData global)
     {
         // Pillar 1: mọi sắc lệnh có lợi đều phải trả giá (vàng hoặc bất ổn). Không đủ vàng -> tháng đó không có hiệu lực.
+        if (EdictRules.IsRetired(in action))
+            return;   // Thu thêm thuế / Xoa dịu đã bãi bỏ: save cũ còn giữ cũng không có tác dụng
+
         switch (action.type)
         {
             case RuleActionType.AddResourceMonthly:
@@ -242,13 +247,7 @@ public class EdictManager : MonoBehaviour
             case RuleActionType.ModifyGoldMonthly:
             {
                 int gold = Mathf.RoundToInt(action.param0);
-                if (gold >= 0)
-                {
-                    // Tận thu: có tiền nhưng dân bất mãn
-                    globalSystemManager.ModifyGold(gold);
-                    global.riotRiskMeter = Mathf.Min(100f, global.riotRiskMeter + gold * EdictRules.TaxRiotPerGold);
-                }
-                else if (global.treasuryGold >= -gold)
+                if (gold < 0 && global.treasuryGold >= -gold)
                 {
                     // Trợ cấp: tốn vàng, dân bớt bất mãn (hết vàng thì không trợ cấp được)
                     globalSystemManager.ModifyGold(gold);
@@ -263,15 +262,6 @@ public class EdictManager : MonoBehaviour
                     break;
                 globalSystemManager.ModifyGold(-cost);
                 globalSystemManager.ModifyReputation(action.param0);
-                break;
-            }
-            case RuleActionType.ReduceRiotRisk:
-            {
-                int cost = EdictRules.GetMonthlyGoldCost(in action);
-                if (global.treasuryGold < cost)
-                    break;
-                globalSystemManager.ModifyGold(-cost);
-                global.riotRiskMeter = Mathf.Clamp(global.riotRiskMeter - action.param0, 0f, 100f);
                 break;
             }
             case RuleActionType.BoostProduction:

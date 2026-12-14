@@ -128,6 +128,12 @@ public class EdictRuleBuilder
             return false;
         }
 
+        if (EdictRules.IsRetired(Then) || EdictRules.IsRetired(Else))
+        {
+            error = "Sắc lệnh Thu thêm thuế / Xoa dịu đã bị bãi bỏ.";
+            return false;
+        }
+
         bool usesApplicant = false;
         foreach (RuleCondition condition in conditions)
         {

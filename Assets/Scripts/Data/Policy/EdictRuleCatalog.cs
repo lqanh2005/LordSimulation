@@ -159,7 +159,7 @@ public static class EdictRuleCatalog
     public static readonly RuleActionType[] CityActions =
     {
         RuleActionType.BoostProduction, RuleActionType.AddResourceMonthly, RuleActionType.ModifyGoldMonthly,
-        RuleActionType.ModifyReputation, RuleActionType.ReduceRiotRisk
+        RuleActionType.ModifyReputation   // ReduceRiotRisk (Xoa dịu) đã bãi bỏ - EdictRules.IsRetired
     };
 
     public static readonly RuleActionType[] ImmigrationActions =
@@ -350,6 +350,8 @@ public static class EdictRuleCatalog
     public static string DescribeAction(in RuleActionData action)
     {
         string text = DescribeActionCore(in action);
+        if (EdictRules.IsRetired(in action))
+            return text + EdictRules.RetiredSuffix;
         string cost = EdictRules.DescribeCost(in action);
         return string.IsNullOrEmpty(cost) ? text : $"{text} ({cost})";
     }
