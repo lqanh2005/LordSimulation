@@ -744,7 +744,7 @@ public static class GameplayHUDBuilder
         Place(header, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(PopupWidth, PopupHeaderHeight));
         AddImage(header, PopupHeaderColor, null);
 
-        TextMeshProUGUI title = CreateText("Txt_Title", header, "Luật", 34f, Color.white, TextAlignmentOptions.Center);
+        TextMeshProUGUI title = CreateText("Txt_Title", header, "Sắc lệnh", 34f, Color.white, TextAlignmentOptions.Center);
         Stretch(title.rectTransform);
 
         RectTransform close = CreateRect("Btn_Close", header);
@@ -766,7 +766,7 @@ public static class GameplayHUDBuilder
     private static void BuildEdictCreateSection(Transform window, EdictPopupController popup)
     {
         const float width = 698f;
-        RectTransform section = CreateSection("CreateRulePanel", window, "Tạo luật mới", 32f, width);
+        RectTransform section = CreateSection("CreateRulePanel", window, "Tạo sắc lệnh mới", 32f, width);
 
         RectTransform content = CreateScrollContent("Body", section, new Vector2(0f, -SectionHeaderHeight), new Vector2(width, 310f), new RectOffset(0, 0, 26, 10), 40f);
 
@@ -847,12 +847,12 @@ public static class GameplayHUDBuilder
     private static void BuildEdictListSection(Transform window, EdictPopupController popup)
     {
         const float width = 493f;
-        RectTransform section = CreateSection("ActiveRulesPanel", window, "Luật đang hoạt động", 755f, width);
+        RectTransform section = CreateSection("ActiveRulesPanel", window, "Sắc lệnh đang hoạt động", 755f, width);
 
         RectTransform content = CreateScrollContent("List", section, new Vector2(0f, -SectionHeaderHeight), new Vector2(width, SectionHeight - SectionHeaderHeight), new RectOffset(31, 31, 26, 18), 18f);
         EdictRuleCardView template = BuildRuleCard(content);
 
-        TextMeshProUGUI empty = CreateText("Txt_Empty", section, "Chưa có luật nào được ban hành", 17f, SubTextColor, TextAlignmentOptions.Center);
+        TextMeshProUGUI empty = CreateText("Txt_Empty", section, "Chưa có sắc lệnh nào được ban hành", 17f, SubTextColor, TextAlignmentOptions.Center);
         Place(empty.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -160f), new Vector2(width - 62f, 30f));
 
         SetRef(popup, "ruleListContent", content);

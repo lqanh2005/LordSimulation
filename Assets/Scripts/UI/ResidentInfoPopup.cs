@@ -200,11 +200,11 @@ public class ResidentInfoPopup : MonoBehaviour
         bool isClerk = GamePlayController.Instance != null && GamePlayController.Instance.playerContain != null
             && GamePlayController.Instance.playerContain.globalSystemManager != null
             && GamePlayController.Instance.playerContain.globalSystemManager.GetGlobalDataRef().gateClerkResidentID == r.residentID;
-        _sb.Append("Nơi làm: ").Append(isClerk ? "Gate Clerk ở Cổng" : DescribeBuilding(r.assignedWorkID, "Không có")).Append('\n');
+        _sb.Append("Nơi làm: ").Append(isClerk ? "Kiểm soát viên Cổng" : DescribeBuilding(r.assignedWorkID, "Không có")).Append('\n');
         if (r.familyID != 0)
             _sb.Append("Gia đình: Nhà ").Append(NameDatabase.GetLastName(r.lastNameID)).Append('\n');
         // GDD 14.2: người vào qua sắc lệnh — rule nào đã cho họ vào
-        _sb.Append("Vào thành: ").Append(r.processedByRule > 0 ? $"sắc lệnh ưu tiên {r.processedByRule} (Gate Clerk)" : "duyệt tay / có sẵn").Append('\n');
+        _sb.Append("Vào thành: ").Append(r.processedByRule > 0 ? $"sắc lệnh ưu tiên {r.processedByRule} (Kiểm soát viên Cổng)" : "duyệt thủ công / có sẵn").Append('\n');
 
         if (r.hungerMonths > 0 || r.coldMonths > 0 || r.thirstMonths > 0)
         {
@@ -240,7 +240,7 @@ public class ResidentInfoPopup : MonoBehaviour
             case HealthStatus.Incubating:
                 return "<color=#F0C24B>Ủ bệnh</color>";
             case HealthStatus.ActiveInfected:
-                return $"<color=#E86A5A>Đang bệnh — {GetDiseaseName(r.diseaseType)} ({r.bodyTemperature:0.0}°C)</color>";
+                return $"<color=#E86A5A>Đang bệnh - {GetDiseaseName(r.diseaseType)} ({r.bodyTemperature:0.0}°C)</color>";
             case HealthStatus.Treated:
                 return "<color=#6FB3E8>Đang điều trị</color>";
             default:

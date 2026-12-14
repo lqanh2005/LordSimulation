@@ -38,6 +38,13 @@ public enum RuleVariable : byte
     Month = 15,
     Season = 16,
     Weather = 17,
+    // Tình hình thành (lấy qua EdictRules.CityStatProvider)
+    HousingFree = 18,             // Chỗ ở còn trống (Lều / Nhà gỗ / Nhà lớn, trừ người vô gia cư đang chờ xếp)
+    HomelessPercent = 19,         // Tỉ lệ vô gia cư (%)
+    UnemployedPercent = 20,       // Tỉ lệ thất nghiệp (%) trong số người làm được việc
+    QuarantineFree = 21,          // Chỗ trống ở Trạm cách ly
+    WaitingFamilies = 22,         // Số gia đình đang chờ ở Cổng
+    BlizzardForecast = 23,        // Có dự báo bão tuyết tháng sau (= 1 Có / 0 Không)
 
     // Chỉ có giá trị khi xét người nhập cư — GDD v0.3 mục 8.2: rule xét cả gia đình,
     // điều kiện về thành viên đúng khi có ít nhất một thành viên thoả
@@ -50,7 +57,17 @@ public enum RuleVariable : byte
     FamilySize = 106,             // Số người trong gia đình ≥/≤ 1–5
     FamilyWorkers = 107,          // Số người làm được việc ≥/≤ 0–5
     FamilyHasChildOrElderly = 108,// Có trẻ em / người già = Có / Không
-    FamilyWealthClass = 109       // Wealth = Nghèo / Trung bình / Giàu (hồ sơ cấp 1)
+    FamilyWealthClass = 109,      // Wealth = Nghèo / Trung bình / Giàu (hồ sơ cấp 1)
+    FamilyFitsHousing = 110,      // Còn nhà đủ chỗ cho cả nhà = Có / Không
+    FamilyFitsQuarantine = 111,   // Trạm cách ly đủ chỗ cho cả nhà = Có / Không
+    FamilyHasChild = 112,         // Có trẻ em = Có / Không (từ chối nhà có trẻ em: Uy tín -2)
+    FamilyWaitedMonths = 113      // Số tháng đã chờ ngoài Cổng ≥/≤ 0–3
+}
+
+/// <summary>Số liệu thành phố cho điều kiện sắc lệnh — ImmigrationManager cung cấp qua EdictRules.CityStatProvider.</summary>
+public enum EdictCityStat : byte
+{
+    HousingFree, LargestHouseFree, HomelessPercent, UnemployedPercent, QuarantineFree, WaitingFamilies
 }
 
 public enum RuleActionType : byte

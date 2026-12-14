@@ -100,6 +100,21 @@ public class ResidentBase : MonoBehaviour
             _depthOrder = order;
             spriteRenderer.sortingOrder = order;
         }
+        SyncStatusIconSorting();
+    }
+
+    /// <summary>
+    /// Icon trạng thái đi cùng lớp với thân người: người khuất sau công trình thì icon cũng bị che,
+    /// không lơ lửng trên mái. Order cư dân luôn lẻ, công trình chẵn nên không trùng.
+    /// </summary>
+    private void SyncStatusIconSorting()
+    {
+        if (_statusIcon == null || spriteRenderer == null)
+            return;
+        if (_statusIcon.sortingLayerID != spriteRenderer.sortingLayerID)
+            _statusIcon.sortingLayerID = spriteRenderer.sortingLayerID;
+        if (_statusIcon.sortingOrder != spriteRenderer.sortingOrder)
+            _statusIcon.sortingOrder = spriteRenderer.sortingOrder;
     }
 
     private void Reset()
@@ -173,8 +188,12 @@ public class ResidentBase : MonoBehaviour
     private Vector3 _pathGoal;
     private bool _hasPath;
     private int _pathGridVersion;
+    private bool _pathBlocked;
 
     public bool HasPath => _hasPath;
+
+    /// <summary>Không có lối (trên đường) tới đích: đứng chờ, tìm lại khi mạng đường đổi.</summary>
+    public bool PathBlocked => _hasPath && _pathBlocked;
     public IReadOnlyList<Vector3> PathPoints => _path;
     public int PathIndex => _pathIndex;
     public bool IsMoving => _hasPath && _pathIndex < _path.Count;
@@ -186,12 +205,13 @@ public class ResidentBase : MonoBehaviour
             return true;
         if ((goal - _pathGoal).sqrMagnitude > GoalChangeThresholdSqr)
             return true;
-        return IsMoving && gridVersion != _pathGridVersion;
+        return (IsMoving || _pathBlocked) && gridVersion != _pathGridVersion;
     }
 
     /// <summary>Gán đường đi mới (waypoint world, phần tử cuối là đích chính xác).</summary>
-    public void SetPath(List<Vector3> waypoints, Vector3 goal, int gridVersion)
+    public void SetPath(List<Vector3> waypoints, Vector3 goal, int gridVersion, bool blocked = false)
     {
+        _pathBlocked = blocked;
         _path.Clear();
         _path.AddRange(waypoints);
         _pathIndex = 0;
@@ -216,6 +236,7 @@ public class ResidentBase : MonoBehaviour
         _path.Clear();
         _pathIndex = 0;
         _hasPath = false;
+        _pathBlocked = false;
     }
 
     /// <summary>Di chuyển dọc waypoint với quãng đường <paramref name="step"/> trong frame này.</summary>
@@ -483,8 +504,10 @@ public class ResidentBase : MonoBehaviour
             DayNightOverlay.MakeUnlit(_statusIcon);   // Icon không tối theo đêm
         }
 
-        // Icon luôn nằm trên map/building để dễ thấy
+        // Lớp vẽ theo thân người (SyncStatusIconSorting); trước lần sắp lớp đầu tiên tạm dùng layer gốc của prefab
         _statusIcon.sortingLayerID = _overlaySortingLayerId;
         _statusIcon.sortingOrder = 20;
+        if (_depthOrder != int.MinValue)
+            SyncStatusIconSorting();
     }
 }

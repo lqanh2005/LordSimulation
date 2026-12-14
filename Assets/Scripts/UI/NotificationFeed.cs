@@ -146,10 +146,10 @@ public class NotificationFeed : MonoBehaviour
             return;
 
         if (p.rotting > 0)
-            Push($"{p.rotting} thi thể chưa được thu gom đang phân hủy — cần thêm người ở Trạm gác thu gom", NoticeLevel.Critical, "corpses",
+            Push($"{p.rotting} thi thể chưa được thu gom đang phân hủy - cần thêm người ở Trạm gác thu gom", NoticeLevel.Critical, "corpses",
                 () => UIActions.OpenBuildCategory("Hạ tầng"));
         if (p.miasma >= 1f)
-            Push($"{Mathf.RoundToInt(p.miasma)} vùng Miasma: khoảng {Mathf.RoundToInt(p.diseasePressureAdded * 100f)}% dân sống trong vùng, 20%/tháng nhiễm Sốt Đỏ",
+            Push($"{Mathf.RoundToInt(p.miasma)} vùng Chướng khí: khoảng {Mathf.RoundToInt(p.diseasePressureAdded * 100f)}% dân sống trong vùng, 20%/tháng nhiễm Sốt Đỏ",
                 p.diseasePressureAdded >= 0.3f ? NoticeLevel.Critical : NoticeLevel.Warning, "miasma");
     }
 
@@ -224,7 +224,10 @@ public class NotificationFeed : MonoBehaviour
 
         Push($"Đã xây xong {GetBuildingName(type)}", NoticeLevel.Info, "built:" + id, () => UIActions.FocusBuilding(id));
         if (type == BuildingType.CityHall && RoadNetwork.Enabled)
-            Push("Từ giờ công trình sản xuất phải nối đường tới Tòa thị chính để hoạt động", NoticeLevel.Warning, "road-rule");
+            Push("Từ giờ cư dân chỉ đi trên đường - mọi công trình phải nối đường tới Tòa thị chính để hoạt động", NoticeLevel.Warning, "road-rule");
+        else if (!RoadNetwork.IsLinked(in _placement.buildingManager.GetBuildingRef(index)))
+            Push($"{GetBuildingName(type)} chưa nối đường tới Tòa thị chính - chưa hoạt động", NoticeLevel.Warning,
+                "unlinked:" + id, () => UIActions.FocusBuilding(id));
     }
 
     private void OnEdictTriggered(object param)
@@ -271,7 +274,7 @@ public class NotificationFeed : MonoBehaviour
         {
             int need = WaterRules.WellsNeeded(global.GetGlobalDataRef().totalPopulation, global.CurrentWaterCapacity);
             if (need > 0)
-                extra = $" — cần thêm {need} Giếng nước";
+                extra = $" - cần thêm {need} Giếng nước";
         }
 
         // Khát nặng (>= 1/3 dân) là nguy cấp: khát 2 tháng liền có thể chết
@@ -372,7 +375,7 @@ public class NotificationFeed : MonoBehaviour
         // GDD 7.4: từ 3 người Infected trong thành -> Critical "Dịch bùng phát"
         if (d.totalInfected >= ResidentDiseaseSystem.OutbreakInfectedThreshold)
             Push($"Dịch bùng phát: {d.totalInfected} người đang mắc Sốt Đỏ"
-                    + (ResidentDiseaseSystem.LastInfirmaryOverloaded ? " — Bệnh xá quá tải" : ""), NoticeLevel.Critical, "disease");
+                    + (ResidentDiseaseSystem.LastInfirmaryOverloaded ? " - Bệnh xá quá tải" : ""), NoticeLevel.Critical, "disease");
         else if (d.totalInfected > _lastInfected)
             Push($"Có thêm ca bệnh mới ({d.totalInfected} người đang bệnh)", NoticeLevel.Info, "disease");
         _lastInfected = d.totalInfected;
@@ -389,7 +392,7 @@ public class NotificationFeed : MonoBehaviour
         {
             int waterCapacity = waterGlobal.CurrentWaterCapacity;
             if (pop <= waterCapacity && pop >= waterCapacity - 2)
-                Push($"Nước sắp không đủ: {pop}/{waterCapacity} người — xây thêm Giếng nước", NoticeLevel.Info, "water-low", () => UIActions.OpenBuildCategory("Hạ tầng"));
+                Push($"Nước sắp không đủ: {pop}/{waterCapacity} người - xây thêm Giếng nước", NoticeLevel.Info, "water-low", () => UIActions.OpenBuildCategory("Hạ tầng"));
         }
 
         // Than: mùa đông đang tới / đang là mùa đông

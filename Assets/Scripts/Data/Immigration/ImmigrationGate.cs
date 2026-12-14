@@ -219,7 +219,7 @@ public class ImmigrationGate : MonoBehaviour
     {
         if (_hoverLabel != null)
             _hoverLabel.text = _waiting > 0
-                ? $"Cổng thành\n<size=75%>{_waiting} người đang chờ — bấm để kiểm duyệt</size>"
+                ? $"Cổng thành\n<size=75%>{_waiting} người đang chờ - bấm để kiểm duyệt</size>"
                 : "Cổng thành\n<size=75%>Không có ai đang chờ</size>";
     }
 

@@ -196,7 +196,7 @@ public static class EmergencyOrders
         EmergencyEvent.RiotImminent => "Dân chúng tụ tập trước Tòa thị chính. Chỉ còn ít thời gian trước khi bạo loạn lật đổ chính quyền.",
         EmergencyEvent.CoalRunningOut => "Than trong kho không đủ sưởi qua tháng tới. Lều sẽ lạnh trước tiên.",
         EmergencyEvent.FrozenInTents => "Đêm qua có người chết cóng trong Lều tạm.",
-        EmergencyEvent.UncollectedCorpses => "Thi thể nằm lại chưa ai thu gom; sang tháng sẽ phân hủy thành Miasma.",
+        EmergencyEvent.UncollectedCorpses => "Thi thể nằm lại chưa ai thu gom; sang tháng sẽ phân hủy thành Chướng khí.",
         EmergencyEvent.Outbreak => "Sốt Đỏ đang lan trong thành, người mới vào có thể mang thêm mầm bệnh.",
         EmergencyEvent.YardStarving => "Người chờ ngoài tường không có gì ăn, đã có người chết đói.",
         EmergencyEvent.MinersDemandRaise => "Sau vụ tai nạn ở mỏ, thợ mỏ còn lại đòi được trả thêm.",
@@ -213,24 +213,24 @@ public static class EmergencyOrders
         {
             case EmergencyEvent.RiotImminent:
                 return new[] { Opt(EmergencyOrder.MartialLaw, "Thiết quân luật",
-                    $"Riot {(State.uses[(int)EmergencyOrder.MartialLaw] > 0 ? MartialLawRiotRepeat : MartialLawRiot):0} ngay",
-                    $"Happiness {MartialLawMood * Precedent(EmergencyOrder.MartialLaw):0} trong {MartialLawMonths} tháng") };
+                    $"Bạo loạn {(State.uses[(int)EmergencyOrder.MartialLaw] > 0 ? MartialLawRiotRepeat : MartialLawRiot):0} ngay",
+                    $"Hạnh phúc {MartialLawMood * Precedent(EmergencyOrder.MartialLaw):0} trong {MartialLawMonths} tháng") };
             case EmergencyEvent.CoalRunningOut:
                 return new[]
                 {
                     Opt(EmergencyOrder.BurnWood, "Đốt gỗ sưởi ấm", "2 gỗ thay 1 than tới hết mùa đông", "Nhà kém ấm hơn 20%; hết gỗ để xây"),
                     Opt(EmergencyOrder.DoubleShift, "Ca làm kép ở mỏ", "Than +50% trong 1 tháng",
-                        $"Happiness thợ mỏ {DoubleShiftMood * Precedent(EmergencyOrder.DoubleShift):0}")
+                        $"Hạnh phúc thợ mỏ {DoubleShiftMood * Precedent(EmergencyOrder.DoubleShift):0}")
                 };
             case EmergencyEvent.FrozenInTents:
                 return new[] { Opt(EmergencyOrder.CrowdHouses, "Dồn người vào nhà gỗ", "Nhà gỗ chứa tới 150%, người ở Lều được vào ở",
-                    $"Happiness người trong nhà bị dồn {CrowdMood * Precedent(EmergencyOrder.CrowdHouses):0}") };
+                    $"Hạnh phúc người trong nhà bị dồn {CrowdMood * Precedent(EmergencyOrder.CrowdHouses):0}") };
             case EmergencyEvent.UncollectedCorpses:
-                return new[] { Opt(EmergencyOrder.MassCremation, "Đốt xác tập thể", "Xóa ngay thi thể và Miasma",
-                    $"Happiness cả thành {CremationMood * Precedent(EmergencyOrder.MassCremation):0}; Reputation {CremationReputation:0}") };
+                return new[] { Opt(EmergencyOrder.MassCremation, "Đốt xác tập thể", "Xóa ngay thi thể và Chướng khí",
+                    $"Hạnh phúc cả thành {CremationMood * Precedent(EmergencyOrder.MassCremation):0}; Uy tín {CremationReputation:0}") };
             case EmergencyEvent.Outbreak:
                 return new[] { Opt(EmergencyOrder.CloseGate, $"Đóng cổng {CloseGateMonths} tháng", "Chặn nguồn bệnh từ ngoài",
-                    $"Reputation {CloseGateReputation:0}; hàng ngoài tường không được vào, thương nhân không tới") };
+                    $"Uy tín {CloseGateReputation:0}; hàng ngoài tường không được vào, thương nhân không tới") };
             case EmergencyEvent.YardStarving:
             {
                 int food = YardReliefFood();
@@ -240,19 +240,19 @@ public static class EmergencyOrders
                 return new[]
                 {
                     Opt(EmergencyOrder.AgreeRaise, "Đồng ý", "Thợ mỏ yên lòng", $"Vàng −{RaiseGold}"),
-                    Opt(EmergencyOrder.RefuseRaise, "Từ chối", "Không tốn vàng", $"Happiness thợ mỏ {RefuseRaiseMood:0} trong 2 tháng")
+                    Opt(EmergencyOrder.RefuseRaise, "Từ chối", "Không tốn vàng", $"Hạnh phúc thợ mỏ {RefuseRaiseMood:0} trong 2 tháng")
                 };
             case EmergencyEvent.MemorialDemand:
                 return new[]
                 {
                     Opt(EmergencyOrder.BuildMemorial, "Xây đài tưởng niệm", "Gia đình được an ủi", $"Vàng −{MemorialGold}, Gỗ −{MemorialWood}"),
-                    Opt(EmergencyOrder.IgnoreMemorial, "Phớt lờ", "Không tốn gì", $"Riot +{IgnoreMemorialRiot:0}")
+                    Opt(EmergencyOrder.IgnoreMemorial, "Phớt lờ", "Không tốn gì", $"Bạo loạn +{IgnoreMemorialRiot:0}")
                 };
             case EmergencyEvent.LeaderArrested:
                 return new[]
                 {
-                    Opt(EmergencyOrder.ReleaseLeader, "Thả", "Dân bớt căm phẫn chính quyền", $"Riot +{ReleaseLeaderRiot:0}"),
-                    Opt(EmergencyOrder.JailLeader, "Giam", "Răn đe kẻ khác", $"Reputation {JailLeaderReputation:0}")
+                    Opt(EmergencyOrder.ReleaseLeader, "Thả", "Dân bớt căm phẫn chính quyền", $"Bạo loạn +{ReleaseLeaderRiot:0}"),
+                    Opt(EmergencyOrder.JailLeader, "Giam", "Răn đe kẻ khác", $"Uy tín {JailLeaderReputation:0}")
                 };
             default:
                 return System.Array.Empty<EmergencyOption>();
@@ -284,7 +284,7 @@ public static class EmergencyOrders
     {
         State.openEvent = e;
         State.lastOffered = e;
-        NotificationFeed.Show($"{GetTitle(e)} — cần quyết định", NoticeLevel.Critical, "emergency-" + (int)e, EmergencyCard.Open);
+        NotificationFeed.Show($"{GetTitle(e)} - cần quyết định", NoticeLevel.Critical, "emergency-" + (int)e, EmergencyCard.Open);
         EmergencyCard.Open();
     }
 

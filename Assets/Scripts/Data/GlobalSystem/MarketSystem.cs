@@ -181,7 +181,7 @@ public static class MarketSystem
         {
             MarketEventType.CropFailure => "Sương giá phía Bắc: giá lương thực dự kiến tăng mạnh từ tháng sau",
             MarketEventType.BumperHarvest => "Vùng lân cận được mùa: giá lương thực dự kiến giảm từ tháng sau",
-            MarketEventType.Blizzard => "Bão tuyết sắp tới: giá than và gỗ dự kiến tăng gấp đôi từ tháng sau — hãy tích trữ",
+            MarketEventType.Blizzard => "Bão tuyết sắp tới: giá than và gỗ dự kiến tăng gấp đôi từ tháng sau - hãy tích trữ",
             _ => null
         };
         if (what != null)
@@ -195,8 +195,8 @@ public static class MarketSystem
         if (d.rumorInMonths == 0 || d.rumorEvent == MarketEventType.None)
             return null;
         return d.rumorEvent == MarketEventType.CropFailure
-            ? $"nghe nói vùng lân cận sắp mất mùa — lương thực sẽ đắt (khoảng {d.rumorInMonths} tháng nữa)"
-            : $"nghe nói vùng lân cận được mùa — lương thực sẽ rẻ (khoảng {d.rumorInMonths} tháng nữa)";
+            ? $"nghe nói vùng lân cận sắp mất mùa - lương thực sẽ đắt (khoảng {d.rumorInMonths} tháng nữa)"
+            : $"nghe nói vùng lân cận được mùa - lương thực sẽ rẻ (khoảng {d.rumorInMonths} tháng nữa)";
     }
 
     /// <summary>Một dòng giá cho UI: "Lương thực 3,0 (▲50%)".</summary>

@@ -7,8 +7,10 @@ public static class EdictRuleCatalog
         RuleVariable.Population, RuleVariable.Food, RuleVariable.FoodPerCapita, RuleVariable.Wood,
         RuleVariable.Coal, RuleVariable.Iron, RuleVariable.Medicine, RuleVariable.Gold,
         RuleVariable.Authority, RuleVariable.Happiness, RuleVariable.Reputation, RuleVariable.RiotRisk,
-        RuleVariable.Infected, RuleVariable.InfectedPercent, RuleVariable.Temperature, RuleVariable.Month,
-        RuleVariable.Season, RuleVariable.Weather
+        RuleVariable.Infected, RuleVariable.InfectedPercent, RuleVariable.HousingFree, RuleVariable.HomelessPercent,
+        RuleVariable.UnemployedPercent, RuleVariable.QuarantineFree, RuleVariable.WaitingFamilies,
+        RuleVariable.Temperature, RuleVariable.Month, RuleVariable.Season, RuleVariable.Weather,
+        RuleVariable.BlizzardForecast
     };
 
     /// <summary>GDD v0.3 mục 8.2: các trường xét gia đình (theo thứ tự trong bảng của GDD).</summary>
@@ -16,7 +18,8 @@ public static class EdictRuleCatalog
     {
         RuleVariable.ApplicantProfession, RuleVariable.ApplicantOrigin, RuleVariable.FamilyHasNote,
         RuleVariable.FamilyNoHealthNote, RuleVariable.FamilySize, RuleVariable.FamilyWorkers,
-        RuleVariable.FamilyHasChildOrElderly, RuleVariable.FamilyWealthClass
+        RuleVariable.FamilyHasChildOrElderly, RuleVariable.FamilyHasChild, RuleVariable.FamilyWealthClass,
+        RuleVariable.FamilyFitsHousing, RuleVariable.FamilyFitsQuarantine, RuleVariable.FamilyWaitedMonths
     };
 
     private static readonly ComparisonOp[] EqualityOps = { ComparisonOp.Equal, ComparisonOp.NotEqual };
@@ -26,9 +29,12 @@ public static class EdictRuleCatalog
     /// <summary>Phép so sánh chọn được cho từng trường (GDD 8.2). Trường thành phố dùng đủ 6 phép.</summary>
     public static ComparisonOp[] GetAllowedOperators(RuleVariable variable) => variable switch
     {
-        RuleVariable.ApplicantProfession or RuleVariable.ApplicantOrigin or RuleVariable.FamilyHasNote => EqualityOps,
-        RuleVariable.FamilyNoHealthNote or RuleVariable.FamilyHasChildOrElderly or RuleVariable.FamilyWealthClass => EqualOnly,
-        RuleVariable.FamilySize or RuleVariable.FamilyWorkers => RangeOps,
+        RuleVariable.ApplicantProfession or RuleVariable.ApplicantOrigin or RuleVariable.FamilyHasNote
+            or RuleVariable.Season or RuleVariable.Weather => EqualityOps,
+        RuleVariable.FamilyNoHealthNote or RuleVariable.FamilyHasChildOrElderly or RuleVariable.FamilyWealthClass
+            or RuleVariable.FamilyHasChild or RuleVariable.FamilyFitsHousing or RuleVariable.FamilyFitsQuarantine
+            or RuleVariable.BlizzardForecast => EqualOnly,
+        RuleVariable.FamilySize or RuleVariable.FamilyWorkers or RuleVariable.FamilyWaitedMonths => RangeOps,
         _ => Operators
     };
 
@@ -66,6 +72,10 @@ public static class EdictRuleCatalog
             }
             case RuleVariable.FamilyNoHealthNote:
             case RuleVariable.FamilyHasChildOrElderly:
+            case RuleVariable.FamilyHasChild:
+            case RuleVariable.FamilyFitsHousing:
+            case RuleVariable.FamilyFitsQuarantine:
+            case RuleVariable.BlizzardForecast:
                 list.Add(("Có", 1f));
                 list.Add(("Không", 0f));
                 return list;
@@ -74,6 +84,16 @@ public static class EdictRuleCatalog
                 return list;
             case RuleVariable.FamilyWorkers:
                 for (int i = 0; i <= 5; i++) list.Add((i.ToString(), i));
+                return list;
+            case RuleVariable.FamilyWaitedMonths:
+                for (int i = 0; i <= 3; i++) list.Add((i.ToString(), i));
+                return list;
+            case RuleVariable.Season:
+                for (int i = 0; i <= (int)SeasonType.Winter; i++) list.Add((SeasonLabel((SeasonType)i), i));
+                return list;
+            case RuleVariable.Weather:
+                list.Add((WeatherLabel(WeatherEvent.Clear), (byte)WeatherEvent.Clear));
+                list.Add((WeatherLabel(WeatherEvent.Blizzard), (byte)WeatherEvent.Blizzard));
                 return list;
             case RuleVariable.FamilyWealthClass:
                 for (int i = FamilyRules.WealthPoor; i <= FamilyRules.WealthRich; i++)
@@ -98,13 +118,37 @@ public static class EdictRuleCatalog
                 return FamilyRules.NoteLabel(FamilyRules.AllNotes[idx]);
             case RuleVariable.FamilyNoHealthNote:
             case RuleVariable.FamilyHasChildOrElderly:
+            case RuleVariable.FamilyHasChild:
+            case RuleVariable.FamilyFitsHousing:
+            case RuleVariable.FamilyFitsQuarantine:
+            case RuleVariable.BlizzardForecast:
                 return value >= 0.5f ? "Có" : "Không";
+            case RuleVariable.Season:
+                return SeasonLabel((SeasonType)(byte)UnityEngine.Mathf.Clamp(UnityEngine.Mathf.RoundToInt(value), 0, 3));
+            case RuleVariable.Weather:
+                return WeatherLabel((WeatherEvent)(byte)UnityEngine.Mathf.Clamp(UnityEngine.Mathf.RoundToInt(value), 0, 3));
             case RuleVariable.FamilyWealthClass:
                 return FamilyRules.WealthClassLabel(UnityEngine.Mathf.RoundToInt(value));
             default:
                 return FormatNumber(value);
         }
     }
+
+    public static string SeasonLabel(SeasonType season) => season switch
+    {
+        SeasonType.Spring => "Xuân",
+        SeasonType.Summer => "Hạ",
+        SeasonType.Autumn => "Thu",
+        _ => "Đông"
+    };
+
+    public static string WeatherLabel(WeatherEvent weather) => weather switch
+    {
+        WeatherEvent.Blizzard => "Bão tuyết",
+        WeatherEvent.Heatwave => "Nắng nóng",
+        WeatherEvent.ToxicFog => "Sương độc",
+        _ => "Quang đãng"
+    };
 
     public static readonly ComparisonOp[] Operators =
     {
@@ -146,18 +190,28 @@ public static class EdictRuleCatalog
             RuleVariable.Month => "Tháng",
             RuleVariable.Season => "Mùa",
             RuleVariable.Weather => "Thời tiết",
+            RuleVariable.HousingFree => "Chỗ ở còn trống",
+            RuleVariable.HomelessPercent => "Tỉ lệ vô gia cư (%)",
+            RuleVariable.UnemployedPercent => "Tỉ lệ thất nghiệp (%)",
+            RuleVariable.QuarantineFree => "Chỗ trống Trạm cách ly",
+            RuleVariable.WaitingFamilies => "Số gia đình chờ ở Cổng",
+            RuleVariable.BlizzardForecast => "Có dự báo bão tuyết",
             RuleVariable.ApplicantBodyTemp => "Thân nhiệt cao nhất trong nhà",
             RuleVariable.ApplicantWealth => "Tài sản trung bình mỗi người",
             RuleVariable.ApplicantOrigin => "Nguồn gốc",
             RuleVariable.ApplicantProfession => "Có thành viên làm nghề",
-            RuleVariable.FamilyHasNote => "Có thành viên có note",
-            RuleVariable.FamilyNoHealthNote => "Không có note sức khoẻ",
+            RuleVariable.FamilyHasNote => "Có thành viên có ghi chú",
+            RuleVariable.FamilyNoHealthNote => "Không có ghi chú sức khoẻ",
             RuleVariable.FamilySize => "Số người trong gia đình",
             RuleVariable.FamilyWorkers => "Số người làm được việc",
             RuleVariable.FamilyHasChildOrElderly => "Có trẻ em / người già",
+            RuleVariable.FamilyHasChild => "Có trẻ em",
+            RuleVariable.FamilyFitsHousing => "Còn nhà đủ chỗ cho cả nhà",
+            RuleVariable.FamilyFitsQuarantine => "Trạm cách ly đủ chỗ cho cả nhà",
+            RuleVariable.FamilyWaitedMonths => "Số tháng đã chờ ngoài Cổng",
             RuleVariable.FamilyWealthClass => EdictRules.IsUnlocked(RuleVariable.FamilyWealthClass)
-                ? "Wealth"
-                : "Wealth (cần nghiên cứu Khám sơ bộ)",
+                ? "Tài sản"
+                : "Tài sản (cần nghiên cứu Khám sơ bộ)",
             _ => variable.ToString()
         };
     }
@@ -191,9 +245,9 @@ public static class EdictRuleCatalog
     {
         return link switch
         {
-            LogicalLink.AND => "And",
-            LogicalLink.OR => "Or",
-            _ => "If"
+            LogicalLink.AND => "Và",
+            LogicalLink.OR => "Hoặc",
+            _ => "Nếu"
         };
     }
 
@@ -202,10 +256,10 @@ public static class EdictRuleCatalog
         return type switch
         {
             RuleActionType.None => "Không làm gì",
-            RuleActionType.ImmigrationAdmit => "ADMIT — Cho vào",
-            RuleActionType.ImmigrationDeny => "DENY — Từ chối",
-            RuleActionType.ImmigrationQuarantine => "QUARANTINE — Cách ly",
-            RuleActionType.ImmigrationManualReview => "MANUAL REVIEW — Duyệt tay",
+            RuleActionType.ImmigrationAdmit => "Cho vào",
+            RuleActionType.ImmigrationDeny => "Từ chối",
+            RuleActionType.ImmigrationQuarantine => "Cách ly",
+            RuleActionType.ImmigrationManualReview => "Duyệt thủ công",
             RuleActionType.BoostProduction => "Thay đổi sản xuất",
             RuleActionType.AddResourceMonthly => "Thêm/bớt tài nguyên mỗi tháng",
             RuleActionType.ModifyGoldMonthly => "Thêm/bớt vàng mỗi tháng",
@@ -287,7 +341,7 @@ public static class EdictRuleCatalog
 
     public static string DescribeCondition(in RuleCondition condition, bool isFirst)
     {
-        string link = isFirst ? "If" : GetLinkName(condition.link);
+        string link = isFirst ? "Nếu" : GetLinkName(condition.link);
         if (condition.variable == RuleVariable.FamilyNoHealthNote)
             return $"{link}\t{GetVariableName(condition.variable)}{(condition.value >= 0.5f ? "" : " = Không")}";
         return $"{link}\t{GetVariableName(condition.variable)} {GetOperatorSymbol(condition.op)} {FormatConditionValue(condition.variable, condition.value)}";
@@ -357,11 +411,11 @@ public static class EdictRuleCatalog
             sb.AppendLine(DescribeCondition(in rule.conditions[i], i == 0));
         }
 
-        sb.Append("Then\t").Append(DescribeAction(in rule.thenAction));
+        sb.Append("Thì\t").Append(DescribeAction(in rule.thenAction));
 
         if (!rule.elseAction.IsNone)
         {
-            sb.AppendLine().Append("Else\t").Append(DescribeAction(in rule.elseAction));
+            sb.AppendLine().Append("Ngược lại\t").Append(DescribeAction(in rule.elseAction));
         }
 
         return sb.ToString();

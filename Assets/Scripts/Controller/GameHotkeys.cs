@@ -240,7 +240,7 @@ public class GameHotkeys : MonoBehaviour
             : FindFirstObjectByType<SaveLoadManager>();
         if (saveLoad == null)
         {
-            NotificationFeed.Show("Không tìm thấy hệ thống lưu game", NoticeLevel.Warning, "quicksave");
+            NotificationFeed.Show("Không tìm thấy hệ thống lưu trữ", NoticeLevel.Warning, "quicksave");
             return;
         }
 

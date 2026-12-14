@@ -29,7 +29,7 @@ public class EdictPopupController : MonoBehaviour
     [SerializeField] private EdictManager edictManager;
     [SerializeField] private Button btnClose;
 
-    [Header("Tạo Luật Mới")]
+    [Header("Tạo Sắc Lệnh Mới")]
     [SerializeField] private RectTransform conditionContainer;
     [SerializeField] private EdictConditionRowView firstConditionRow;
     [SerializeField] private Button btnAnd;
@@ -40,7 +40,7 @@ public class EdictPopupController : MonoBehaviour
     [SerializeField] private TMP_Text txtStatus;
     [SerializeField] private string defaultConditionValue = "30";
 
-    [Header("Luật Đang Hoạt Động")]
+    [Header("Sắc Lệnh Đang Hoạt Động")]
     [SerializeField] private RectTransform ruleListContent;
     [SerializeField] private EdictRuleCardView ruleCardTemplate;
     [SerializeField] private TMP_Text txtEmpty;
@@ -63,10 +63,10 @@ public class EdictPopupController : MonoBehaviour
         new ActionPreset("Trợ cấp dân chúng", RuleActionType.ModifyGoldMonthly, -50f),
         new ActionPreset("Xoa dịu dân chúng", RuleActionType.ReduceRiotRisk, 10f),
         new ActionPreset("Củng cố uy tín", RuleActionType.ModifyReputation, 5f),
-        new ActionPreset("ADMIT — Cho vào", RuleActionType.ImmigrationAdmit),
-        new ActionPreset("DENY — Từ chối", RuleActionType.ImmigrationDeny),
-        new ActionPreset("QUARANTINE — Cách ly", RuleActionType.ImmigrationQuarantine, ImmigrationRules.DefaultQuarantineMonths),
-        new ActionPreset("MANUAL REVIEW — Duyệt tay", RuleActionType.ImmigrationManualReview)
+        new ActionPreset("Cho vào", RuleActionType.ImmigrationAdmit),
+        new ActionPreset("Từ chối", RuleActionType.ImmigrationDeny),
+        new ActionPreset("Cách ly", RuleActionType.ImmigrationQuarantine, ImmigrationRules.DefaultQuarantineMonths),
+        new ActionPreset("Duyệt thủ công", RuleActionType.ImmigrationManualReview)
     };
 
     private readonly List<EdictConditionRowView> rows = new List<EdictConditionRowView>(EdictRuleData.MaxConditions);
@@ -137,9 +137,9 @@ public class EdictPopupController : MonoBehaviour
         for (int i = 0; i < actionPresets.Length; i++)
         {
             if (actionPresets[i].type == RuleActionType.ImmigrationManualReview)
-                actionPresets[i] = new ActionPreset("MANUAL REVIEW — Duyệt tay", RuleActionType.ImmigrationManualReview);
+                actionPresets[i] = new ActionPreset("Duyệt thủ công", RuleActionType.ImmigrationManualReview);
             else if (actionPresets[i].type == RuleActionType.ImmigrationAdmit)
-                actionPresets[i].label = "ADMIT — Cho vào";
+                actionPresets[i].label = "Cho vào";
         }
 
         if (firstConditionRow != null)
@@ -239,14 +239,14 @@ public class EdictPopupController : MonoBehaviour
         edictManager = HUDLocator.ResolveEdictManager(edictManager);
         if (edictManager == null)
         {
-            SetStatus("Không tìm thấy hệ thống luật trong màn chơi.", errorColor);
+            SetStatus("Không tìm thấy hệ thống sắc lệnh trong màn chơi.", errorColor);
             return;
         }
 
         int presetIndex = ddAction != null ? ddAction.value - 1 : -1;
         if (presetIndex < 0 || presetIndex >= actionPresets.Length)
         {
-            SetStatus("Hãy chọn hành động cho luật.", errorColor);
+            SetStatus("Hãy chọn hành động cho sắc lệnh.", errorColor);
             return;
         }
 
@@ -287,13 +287,13 @@ public class EdictPopupController : MonoBehaviour
 
         if (edictManager.activeCount >= EdictManager.RuleLimit)
         {
-            SetStatus($"Đã đạt tối đa {EdictManager.RuleLimit} sắc lệnh. Xoá bớt luật cũ để thêm luật mới.", errorColor);
+            SetStatus($"Đã đạt tối đa {EdictManager.RuleLimit} sắc lệnh. Xoá bớt sắc lệnh cũ để thêm sắc lệnh mới.", errorColor);
             return;
         }
 
         if (edictManager.CreateRule(builder) < 0)
         {
-            SetStatus("Không thể tạo luật.", errorColor);
+            SetStatus("Không thể tạo sắc lệnh.", errorColor);
             return;
         }
 
@@ -393,7 +393,7 @@ public class EdictPopupController : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             RuleCondition condition = rule.conditions[i];
-            links.Append(i == 0 ? "If" : EdictRuleCatalog.GetLinkName(condition.link)).Append('\n');
+            links.Append(i == 0 ? "Nếu" : EdictRuleCatalog.GetLinkName(condition.link)).Append('\n');
             string text = EdictRuleCatalog.DescribeCondition(in condition, true);
             int tab = text.IndexOf('\t');
             details.Append(tab >= 0 ? text.Substring(tab + 1) : text).Append('\n');
@@ -406,7 +406,7 @@ public class EdictPopupController : MonoBehaviour
             details.Append("<size=85%><i>").Append(EdictRuleCatalog.DescribeLogic(in rule)).Append("</i></size>\n");
         }
 
-        links.Append("Then");
+        links.Append("Thì");
         details.Append(EdictRuleCatalog.DescribeAction(in rule.thenAction));
 
         if (!rule.elseAction.IsNone)

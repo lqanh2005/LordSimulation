@@ -17,6 +17,7 @@ public static class GameAssets
     public const string MusicSummerKey = "Music/Summer";
     public const string MusicAutumnKey = "Music/Autumn";
     public const string MusicWinterKey = "Music/Winter";
+    public const string AmbientGeneralKey = "Ambient/General";
 
     private static readonly Dictionary<string, AsyncOperationHandle> Handles = new Dictionary<string, AsyncOperationHandle>();
 

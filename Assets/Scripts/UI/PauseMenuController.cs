@@ -125,7 +125,7 @@ public class PauseMenuController : MonoBehaviour
         SaveLoadManager manager = ResolveSaveLoad();
         if (manager == null)
         {
-            SetStatus("Không tìm thấy hệ thống lưu game.", errorColor);
+            SetStatus("Không tìm thấy hệ thống lưu trữ.", errorColor);
             return;
         }
 
@@ -139,7 +139,7 @@ public class PauseMenuController : MonoBehaviour
         SaveLoadManager manager = ResolveSaveLoad();
         if (manager == null)
         {
-            SetStatus("Không tìm thấy hệ thống lưu game.", errorColor);
+            SetStatus("Không tìm thấy hệ thống lưu trữ.", errorColor);
             return;
         }
 
@@ -159,13 +159,13 @@ public class PauseMenuController : MonoBehaviour
     private void OnSaveCompleted(object param)
     {
         if (IsOpen)
-            SetStatus("Đã lưu game.", successColor);
+            SetStatus("Đã lưu trò chơi.", successColor);
     }
 
     private void OnSaveFailed(object param)
     {
         if (IsOpen)
-            SetStatus($"Lưu game thất bại: {param}", errorColor);
+            SetStatus($"Lưu thất bại: {param}", errorColor);
     }
 
     private void OnLoadCompleted(object param)
@@ -173,13 +173,13 @@ public class PauseMenuController : MonoBehaviour
         if (!IsOpen)
             return;
 
-        SetStatus("Đã tải game.", successColor);
+        SetStatus("Đã tải bản lưu.", successColor);
     }
 
     private void OnLoadFailed(object param)
     {
         if (IsOpen)
-            SetStatus($"Tải game thất bại: {param}", errorColor);
+            SetStatus($"Tải bản lưu thất bại: {param}", errorColor);
     }
 
     private SaveLoadManager ResolveSaveLoad()

@@ -96,7 +96,7 @@ public static class SceneFlowSetup
         Place(panel, new Vector2(0.5f, 0.5f), new Vector2(0f, -60f), new Vector2(440f, 340f));
         AddImage(panel, PanelColor, panelSprite);
 
-        Button btnNewGame = CreateMenuButton("Btn_NewGame", panel, "CHƠI MỚI", 0);
+        Button btnNewGame = CreateMenuButton("Btn_NewGame", panel, "VÁN MỚI", 0);
         Button btnContinue = CreateMenuButton("Btn_Continue", panel, "TIẾP TỤC", 1);
         Button btnQuit = CreateMenuButton("Btn_Quit", panel, "THOÁT", 2);
 

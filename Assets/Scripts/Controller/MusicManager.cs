@@ -21,6 +21,11 @@ public class MusicManager : MonoBehaviour
     [SerializeField] private string winterMusicKey = GameAssets.MusicWinterKey;
     [SerializeField, Min(0f)] private float fadeSeconds = 1.5f;
 
+    [Header("Âm thanh môi trường (lặp nền trong màn chơi)")]
+    [SerializeField] private string ambientKey = GameAssets.AmbientGeneralKey;
+    [Tooltip("Hệ số so với âm lượng nhạc")]
+    [SerializeField, Range(0f, 1f)] private float ambientVolume = 0.5f;
+
     [Header("Hiệu ứng")]
     [SerializeField] private AudioClip uiClick;
     [Tooltip("Thông báo mức Info (nhẹ)")]
@@ -37,6 +42,10 @@ public class MusicManager : MonoBehaviour
 
     private string _playingKey;   // bài đang phát (đang giữ handle)
     private string _targetKey;    // bài đang nạp / chuẩn bị chuyển sang
+
+    private AudioSource _ambient;
+    private string _ambientLoadedKey; // âm môi trường đang giữ handle
+    private bool _wantAmbient;
 
     public string MenuMusicKey => menuMusicKey;
 
@@ -70,6 +79,9 @@ public class MusicManager : MonoBehaviour
         _music.playOnAwake = false;
         _sfx = gameObject.AddComponent<AudioSource>();
         _sfx.playOnAwake = false;
+        _ambient = gameObject.AddComponent<AudioSource>();
+        _ambient.loop = true;
+        _ambient.playOnAwake = false;
         // Tiếng click cho mọi nút UI (không cần gắn listener từng nút)
         if (GetComponent<UIClickSound>() == null)
             gameObject.AddComponent<UIClickSound>();
@@ -104,8 +116,51 @@ public class MusicManager : MonoBehaviour
 
         // Về màn hình chính / màn tải -> nhạc menu; vào gameplay thì nhạc mùa do MonthChanged quyết định
         GameController app = GameController.Instance;
-        if (app == null || scene.name != app.GameplaySceneName)
+        bool gameplay = app != null && scene.name == app.GameplaySceneName;
+        if (!gameplay)
             PlayMusicKey(menuMusicKey);
+        SetAmbient(gameplay);
+    }
+
+    /// <summary>Bật âm môi trường khi vào màn chơi, tắt + trả bộ nhớ khi ra.</summary>
+    private void SetAmbient(bool on)
+    {
+        _wantAmbient = on;
+        if (_ambient == null)
+            return;
+
+        if (!on)
+        {
+            _ambient.Stop();
+            _ambient.clip = null;
+            if (!string.IsNullOrEmpty(_ambientLoadedKey))
+                GameAssets.Release(_ambientLoadedKey);
+            _ambientLoadedKey = null;
+            return;
+        }
+
+        if (string.IsNullOrEmpty(ambientKey) || _ambientLoadedKey == ambientKey)
+            return;
+
+        string key = ambientKey;
+        _ambientLoadedKey = key;
+        GameAssets.LoadAsync<AudioClip>(key).Completed += handle =>
+        {
+            if (_ambientLoadedKey != key)
+                return; // đã tắt trong lúc nạp (handle đã Release ở nhánh tắt)
+            if (handle.Status != UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationStatus.Succeeded)
+            {
+                Debug.LogWarning($"[MusicManager] Không nạp được âm môi trường '{key}'.");
+                GameAssets.Release(key);
+                _ambientLoadedKey = null;
+                return;
+            }
+            if (!_wantAmbient || _ambient == null)
+                return;
+            _ambient.clip = handle.Result;
+            _ambient.volume = MusicVolume * ambientVolume;
+            _ambient.Play();
+        };
     }
 
     private void Start()
@@ -118,6 +173,8 @@ public class MusicManager : MonoBehaviour
         AudioListener.volume = MasterVolume;
         if (_music != null && _target == null)
             _music.volume = MusicVolume;
+        if (_ambient != null)
+            _ambient.volume = MusicVolume * ambientVolume;
     }
 
     private void OnMonthChanged(object param)

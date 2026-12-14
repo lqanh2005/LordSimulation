@@ -144,9 +144,9 @@ public static class ResearchCatalog
 
         // ===== XÃ HỘI & Y TẾ (hàng 4-6) =====
         new ResearchNode(ResearchID.Thermometer, ResearchBranch.Society, "Khám sơ bộ",
-            "Hồ sơ cấp 1: thấy Wealth của gia đình và các note Sốt, Ho, Đi qua vùng có dịch. Sắc lệnh dùng được các điều kiện đó.", 12, 0, 6f, NoPrereq),
+            "Hồ sơ cấp 1: thấy Tài sản của gia đình và các ghi chú Sốt, Ho, Đi qua vùng có dịch. Sắc lệnh dùng được các điều kiện đó.", 12, 0, 6f, NoPrereq),
         new ResearchNode(ResearchID.CodeOfLaw, ResearchBranch.Society, "Bộ luật",
-            "Ban hành Sắc lệnh (tối đa 3 luật IF + AND/OR) và mở 1 chỗ Gate Clerk tự duyệt tối đa 4 gia đình mỗi tháng.", 15, 0, 7f, NoPrereq),
+            "Ban hành Sắc lệnh (tối đa 3 sắc lệnh NẾU + VÀ/HOẶC) và mở 1 vị trí Kiểm soát viên Cổng tự duyệt tối đa 4 gia đình mỗi tháng.", 15, 0, 7f, NoPrereq),
         new ResearchNode(ResearchID.Sanitation, ResearchBranch.Society, "Vệ sinh",
             "Đun nước sôi, dọn rác thải để hạn chế dịch bệnh.", 20, 0, 4.5f, NoPrereq,
             ResearchEffect.Disease(0.006f)),

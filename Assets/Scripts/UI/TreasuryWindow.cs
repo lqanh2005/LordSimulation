@@ -87,7 +87,7 @@ public static class TreasuryWindow
         if (d.pendingIncomeTaxLevel != d.incomeTaxLevel)
             tax += $" → <color=#FFD77E>{StabilityRules.EntryTaxLabel(d.pendingIncomeTaxLevel)} từ tháng sau</color>";
         if (!taxOffice)
-            tax += "\n<size=85%><color=#E86A5A>Chưa thu được — cần xây Tòa thị chính (Tax Office)</color></size>";
+            tax += "\n<size=85%><color=#E86A5A>Chưa thu được - cần xây Tòa thị chính</color></size>";
         _taxLabel.text = tax;
 
         _policyLabel.text = d.feedPolicy == FeedPolicy.Subsidize
@@ -120,7 +120,7 @@ public static class TreasuryWindow
         if (r.totalDebt > 0) sb.Append("<color=#E86A5A>Nợ lương còn lại: ").Append(r.totalDebt).Append(" vàng</color>\n");
         if (r.strikers > 0) sb.Append("<color=#E86A5A>Đang đình công: ").Append(Mathf.RoundToInt(r.strikeRate * 100f)).Append("% lao động</color>\n");
         if (r.cutHouseholds > 0) sb.Append("<color=#E86A5A>Hộ bị cắt khẩu phần: ").Append(r.cutHouseholds).Append("</color>\n");
-        sb.Append("\n<size=85%><i>Lương ròng dân để dành thành Wealth. Lương cao: dân vui, làm tốt hơn nhưng thành tốn hơn. ")
+        sb.Append("\n<size=85%><i>Lương ròng dân để dành thành Tài sản. Lương cao: dân vui, làm tốt hơn nhưng thành tốn hơn. ")
           .Append("Thuế cao: thu nhiều vàng nhưng dân bất mãn, hộ dễ thiếu tiền.</i></size>");
         _report.text = sb.ToString();
     }

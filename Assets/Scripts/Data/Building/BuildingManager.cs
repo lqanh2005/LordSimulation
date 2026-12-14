@@ -12,6 +12,16 @@ public class BuildingManager : MonoBehaviour
     [Header("Hiển Thị")]
     public PlacementManager placementManager;
 
+    private void Awake()
+    {
+        RoadNetwork.Bind(this);
+    }
+
+    private void OnDestroy()
+    {
+        RoadNetwork.Unbind(this);
+    }
+
     public int AddBuilding(in BuildingData newBuilding)
     {
         if (activeCount >= MAX_BUILDINGS)

@@ -46,7 +46,7 @@ public static class BuildMenuSetup
         new BuildingSpec(BuildingType.Tent, "Lều tạm", 1, 10, 0, new Color(0.85f, 0.8f, 0.65f)),
         new BuildingSpec(BuildingType.House, "Nhà dân", 1, 30, 20, new Color(0f, 0.14f, 0.73f)),
         new BuildingSpec(BuildingType.LargeHouse, "Nhà lớn", 3, 70, 50, new Color(0.2f, 0.35f, 0.8f)),
-        new BuildingSpec(BuildingType.LumberCamp, "Trại gỗ", 2, 15, 10, new Color(0.45f, 0.3f, 0.15f)),
+        new BuildingSpec(BuildingType.LumberCamp, "Trại gỗ", 3, 15, 10, new Color(0.45f, 0.3f, 0.15f)),
         new BuildingSpec(BuildingType.Farm, "Nông trại", 2, 25, 20, new Color(0.27f, 0.02f, 0.04f)),
         new BuildingSpec(BuildingType.Mine, "Mỏ", 2, 40, 40, new Color(0.25f, 0.25f, 0.35f)),
         new BuildingSpec(BuildingType.Furnace, "Xưởng lò", 3, 40, 60, new Color(0.34f, 0.34f, 0.34f)),

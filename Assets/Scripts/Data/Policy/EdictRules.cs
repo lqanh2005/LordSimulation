@@ -12,12 +12,18 @@ public static class EdictRules
 
     public static bool EdictsUnlocked => AreEdictsUnlocked == null || AreEdictsUnlocked();
 
+    /// <summary>Do ImmigrationManager gán: số liệu nhà ở / việc làm / hàng chờ (null = 0, vd. khi test).</summary>
+    public static System.Func<EdictCityStat, float> CityStatProvider;
+
+    public static float GetCityStat(EdictCityStat stat) => CityStatProvider != null ? CityStatProvider(stat) : 0f;
+
     // Project tắt Domain Reload: xoá hook còn sót từ lần Play trước
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
     {
         IsVariableUnlocked = null;
         AreEdictsUnlocked = null;
+        CityStatProvider = null;
     }
 
     public const string EdictsLockedMessage = "Cần nghiên cứu <b>Bộ luật</b> (phím T) để ban hành Sắc lệnh.";
@@ -185,6 +191,19 @@ public static class EdictRules
                 return Compare(FamilyRules.CountWorkers(in f), c.op, c.value);
             case RuleVariable.FamilyWealthClass:
                 return Compare(FamilyRules.GetWealthClass(in f), c.op, c.value);
+            case RuleVariable.FamilyFitsHousing:
+            {
+                // Cả nhà phải vào chung một nhà; chỗ trống đã trừ người vô gia cư đang chờ xếp (vd. gia đình vừa cho vào cùng tháng)
+                bool fits = GetCityStat(EdictCityStat.LargestHouseFree) >= f.count
+                    && GetCityStat(EdictCityStat.HousingFree) >= f.count;
+                return Compare(fits ? 1f : 0f, c.op, c.value);
+            }
+            case RuleVariable.FamilyFitsQuarantine:
+                return Compare(GetCityStat(EdictCityStat.QuarantineFree) >= f.count ? 1f : 0f, c.op, c.value);
+            case RuleVariable.FamilyHasChild:
+                return Compare(FamilyRules.HasChild(in f) ? 1f : 0f, c.op, c.value);
+            case RuleVariable.FamilyWaitedMonths:
+                return Compare(f.count > 0 ? f.Head.hungerMonths : 0f, c.op, c.value);
             case RuleVariable.ApplicantOrigin:
                 return Compare((byte)f.Head.originRegion, c.op, c.value);
             case RuleVariable.ApplicantWealth:
@@ -238,6 +257,12 @@ public static class EdictRules
             RuleVariable.Month => global.currentMonth,
             RuleVariable.Season => (byte)global.CurrentSeason,
             RuleVariable.Weather => (byte)global.currentWeather,
+            RuleVariable.HousingFree => GetCityStat(EdictCityStat.HousingFree),
+            RuleVariable.HomelessPercent => GetCityStat(EdictCityStat.HomelessPercent),
+            RuleVariable.UnemployedPercent => GetCityStat(EdictCityStat.UnemployedPercent),
+            RuleVariable.QuarantineFree => GetCityStat(EdictCityStat.QuarantineFree),
+            RuleVariable.WaitingFamilies => GetCityStat(EdictCityStat.WaitingFamilies),
+            RuleVariable.BlizzardForecast => global.blizzardForecast ? 1f : 0f,
             _ => 0f
         };
     }

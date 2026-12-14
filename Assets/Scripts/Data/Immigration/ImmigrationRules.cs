@@ -210,7 +210,7 @@ public static class ImmigrationRules
     {
         RuleAction.Deny => "Từ chối",
         RuleAction.Quarantine => "Cách ly",
-        RuleAction.ManualReview => "Duyệt tay",
+        RuleAction.ManualReview => "Duyệt thủ công",
         _ => "Cho vào"
     };
 

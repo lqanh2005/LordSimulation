@@ -272,13 +272,13 @@ public static partial class UISkinApplier
 
         RectTransform window = R(overlay, "Window");
         Place(window, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1276f, 622f));
-        PopupHeader(window, "Luật", 30f, 34f, 92f);
+        PopupHeader(window, "Sắc lệnh", 30f, 34f, 92f);
         Ornament(window, "Ornament_Title", 56f, 90f, 155f);
 
         // --- Tạo luật mới ---
         RectTransform create = R(window, "CreateRulePanel");
         PlaceTopLeft(create, 32f, 100f, 696f, 486f);
-        SectionBox(create, "Tạo luật mới");
+        SectionBox(create, "Tạo sắc lệnh mới");
 
         RectTransform content = R(create, "Body/Content");
         RectTransform row = R(content, "Conditions/ConditionRow");
@@ -338,7 +338,7 @@ public static partial class UISkinApplier
         // --- Luật đang hoạt động ---
         RectTransform active = R(window, "ActiveRulesPanel");
         PlaceTopLeft(active, 752f, 100f, 492f, 486f);
-        SectionBox(active, "Luật đang hoạt động");
+        SectionBox(active, "Sắc lệnh đang hoạt động");
 
         TMP_Text empty = T(active, "Txt_Empty");
         StyleTmp(empty, 15f, UISkin.Muted, TextAlignmentOptions.Center);
@@ -510,7 +510,7 @@ public static partial class UISkinApplier
         Ornament(window, "Ornament_Top", 91f, 0f, 170f);
 
         string[] buttons = { "Btn_Resume", "Btn_Save", "Btn_Load", "Btn_Settings", "Btn_MainMenu", "Btn_Exit" };
-        string[] labels = { "TIẾP TỤC", "LƯU GAME", "TẢI GAME", "CÀI ĐẶT", "TRANG CHỦ", "THOÁT" };
+        string[] labels = { "TIẾP TỤC", "LƯU TRÒ CHƠI", "TẢI BẢN LƯU", "CÀI ĐẶT", "TRANG CHỦ", "THOÁT" };
         for (int i = 0; i < buttons.Length; i++)
         {
             RectTransform btn = R(window, buttons[i]);

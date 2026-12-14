@@ -18,11 +18,13 @@ public static class AddressablesSetup
 
     private static readonly (string path, string key)[] MusicEntries =
     {
-        ("Assets/Audio/Music/Menu_CozyPuzzleTitle.ogg", GameAssets.MusicMenuKey),
-        ("Assets/Audio/Music/Spring_FieldsOfCabbage.ogg", GameAssets.MusicSpringKey),
-        ("Assets/Audio/Music/Summer_JoyRide.ogg", GameAssets.MusicSummerKey),
-        ("Assets/Audio/Music/Autumn_CozyPuzzleInGame3.ogg", GameAssets.MusicAutumnKey),
-        ("Assets/Audio/Music/Winter_Etirwer.ogg", GameAssets.MusicWinterKey),
+        // Nhạc của nhóm (Drive "sound game", 30/11/2026) thay bộ nhạc tạm CozyPuzzle/Etirwer
+        ("Assets/Audio/Music/Menu_Home.mp3", GameAssets.MusicMenuKey),
+        ("Assets/Audio/Music/Spring.mp3", GameAssets.MusicSpringKey),
+        ("Assets/Audio/Music/Summer_2.mp3", GameAssets.MusicSummerKey),
+        ("Assets/Audio/Music/Autumn.mp3", GameAssets.MusicAutumnKey),
+        ("Assets/Audio/Music/Winter.mp3", GameAssets.MusicWinterKey),
+        ("Assets/Audio/Ambient/Ambient_General.mp3", GameAssets.AmbientGeneralKey),
     };
 
     [MenuItem("Tools/LordSimulation/Addressables/Setup Groups")]
@@ -38,6 +40,7 @@ public static class AddressablesSetup
         AddEntry(settings, ui, "Assets/UI/Gate/Back_Gate.png", GameAssets.GateBackgroundKey);
 
         AddressableAssetGroup music = EnsureGroup(settings, MusicGroup, BundledAssetGroupSchema.BundlePackingMode.PackSeparately);
+        RemoveStaleMusicEntries(settings, music);
         foreach ((string path, string key) in MusicEntries)
         {
             ConfigureMusicImport(path);
@@ -76,6 +79,26 @@ public static class AddressablesSetup
         }
         AddressableAssetEntry entry = settings.CreateOrMoveEntry(guid, group, false, false);
         entry.SetAddress(address, false);
+    }
+
+    /// <summary>
+    /// Bỏ khỏi group Music các bài không còn trong MusicEntries (vd. bộ nhạc tạm cũ),
+    /// tránh hai asset trùng address khiến LoadAsync nạp nhầm bài cũ.
+    /// </summary>
+    private static void RemoveStaleMusicEntries(AddressableAssetSettings settings, AddressableAssetGroup group)
+    {
+        var keep = new System.Collections.Generic.HashSet<string>();
+        foreach ((string path, string _) in MusicEntries)
+            keep.Add(AssetDatabase.AssetPathToGUID(path));
+
+        var stale = new System.Collections.Generic.List<string>();
+        foreach (AddressableAssetEntry entry in group.entries)
+        {
+            if (!keep.Contains(entry.guid))
+                stale.Add(entry.guid);
+        }
+        foreach (string guid in stale)
+            settings.RemoveAssetEntry(guid, false);
     }
 
     /// <summary>Nhạc nền dài: nén Vorbis, nạp nền, không nạp sẵn khi mở bundle.</summary>

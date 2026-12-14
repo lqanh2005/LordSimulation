@@ -152,10 +152,12 @@ public static class ResidentAssignmentRules
         (CanWork(in resident) || CanStudy(in resident) || NeedsClinicCare(in resident))
         && resident.assignedWorkID < 0;
 
+    /// <summary>Công trình nhận người ở / làm: đã xây xong, đang bật và nối đường tới Tòa thị chính (RoadNetwork).</summary>
     public static bool IsBuildingAcceptingResidents(in BuildingData building) =>
         building.buildingState == BuildingState.Active
         && building.isOperational
-        && building.isAllocated;
+        && building.isAllocated
+        && RoadNetwork.IsLinked(in building);
 
     public static bool HasHousingSlot(in BuildingData building) =>
         IsHousingBuilding(building.buildingType)

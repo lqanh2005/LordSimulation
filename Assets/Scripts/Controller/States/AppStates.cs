@@ -29,11 +29,17 @@ public class AppLoadingState : IState<GameController>
         doneTime = -1f;
         Time.timeScale = 1f;
         owner.StartPreload();
+        CreditsSplash.Show(); // credit nhóm ngay sau splash Unity, dữ liệu vẫn nạp ngầm
     }
 
     public void Tick(GameController owner, float deltaTime)
     {
         elapsed += deltaTime;
+        if (CreditsSplash.IsShowing)
+        {
+            elapsed = 0f; // thời gian tối thiểu của Loading tính từ lúc credit mờ đi
+            return;
+        }
 
         GameDataPreloader preloader = owner.Preloader;
         if (preloader != null && !preloader.IsDone)

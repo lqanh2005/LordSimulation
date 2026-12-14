@@ -42,13 +42,13 @@ MonoBehaviour:
     visualPrefab: {fileID: 3276145303062834310, guid: ce5060fcca858884081de107863a1f45, type: 3}
   - type: 9
     displayName: "Tr\u1EA1i g\u1ED7"
-    size: 2
+    size: 3
     costWood: 15
     costGold: 10
     constructionMonths: 0
     maxOccupancy: 0
     maxWorkers: 0
-    visualPrefab: {fileID: 4266857400868516723, guid: b47c94d9de0e1454d84fa4833bf3d347, type: 3}
+    visualPrefab: {fileID: 300436337335660867, guid: 944b728604cf0e8488f902fbab75b168, type: 3}
   - type: 3
     displayName: "N\xF4ng tr\u1EA1i"
     size: 5

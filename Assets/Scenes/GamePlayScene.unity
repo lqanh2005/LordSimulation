@@ -10959,7 +10959,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "T\u1EA1o lu\u1EADt m\u1EDBi"
+  m_text: "T\u1EA1o s\u1EAFc l\u1EC7nh m\u1EDBi"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: db7e754f4fc38c543846e0d6ad801217, type: 2}
   m_sharedMaterial: {fileID: 6406492962082791825, guid: db7e754f4fc38c543846e0d6ad801217, type: 2}
@@ -14767,7 +14767,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "L\u01AFU GAME"
+  m_text: "L\u01AFU TR\xD2 CH\u01A0I"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: db7e754f4fc38c543846e0d6ad801217, type: 2}
   m_sharedMaterial: {fileID: 6406492962082791825, guid: db7e754f4fc38c543846e0d6ad801217, type: 2}
@@ -15815,7 +15815,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Lu\u1EADt \u0111ang ho\u1EA1t \u0111\u1ED9ng"
+  m_text: "S\u1EAFc l\u1EC7nh \u0111ang ho\u1EA1t \u0111\u1ED9ng"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: db7e754f4fc38c543846e0d6ad801217, type: 2}
   m_sharedMaterial: {fileID: 6406492962082791825, guid: db7e754f4fc38c543846e0d6ad801217, type: 2}
@@ -17607,7 +17607,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Lu\u1EADt"
+  m_text: "S\u1EAFc l\u1EC7nh"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -23843,7 +23843,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "T\u1EA2I GAME"
+  m_text: "T\u1EA2I B\u1EA2N L\u01AFU"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: db7e754f4fc38c543846e0d6ad801217, type: 2}
   m_sharedMaterial: {fileID: 6406492962082791825, guid: db7e754f4fc38c543846e0d6ad801217, type: 2}
@@ -31147,7 +31147,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Lu\u1EADt"
+  m_text: "S\u1EAFc l\u1EC7nh"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: db7e754f4fc38c543846e0d6ad801217, type: 2}
   m_sharedMaterial: {fileID: 6406492962082791825, guid: db7e754f4fc38c543846e0d6ad801217, type: 2}
@@ -37132,11 +37132,11 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'If
+  m_text: 'Nếu
 
-    And
+    Và
 
-    Then'
+    Thì'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: db7e754f4fc38c543846e0d6ad801217, type: 2}
   m_sharedMaterial: {fileID: 6406492962082791825, guid: db7e754f4fc38c543846e0d6ad801217, type: 2}
@@ -40418,7 +40418,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Ch\u01B0a c\xF3 lu\u1EADt n\xE0o \u0111\u01B0\u1EE3c ban h\xE0nh"
+  m_text: "Ch\u01B0a c\xF3 s\u1EAFc l\u1EC7nh n\xE0o \u0111\u01B0\u1EE3c ban h\xE0nh"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 6e8a5c0f155de5f40b10911b3f763dcc, type: 2}
   m_sharedMaterial: {fileID: -961893578157591583, guid: 6e8a5c0f155de5f40b10911b3f763dcc, type: 2}

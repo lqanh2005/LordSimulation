@@ -118,13 +118,13 @@ public class EdictRuleBuilder
     {
         if (conditions.Count == 0)
         {
-            error = "Luật cần ít nhất 1 điều kiện.";
+            error = "Sắc lệnh cần ít nhất 1 điều kiện.";
             return false;
         }
 
         if (Then.IsNone && Else.IsNone)
         {
-            error = "Luật cần có hành động Then hoặc Else.";
+            error = "Sắc lệnh cần có hành động Thì hoặc Ngược lại.";
             return false;
         }
 

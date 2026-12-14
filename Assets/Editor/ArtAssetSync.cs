@@ -15,6 +15,11 @@ public static class ArtAssetSync
     public const float PixelsPerUnit = 400f;
     public static readonly Vector2 TileSize = new Vector2(1f, 0.5f);
 
+    // Mỏ 6x8 giữ tỉ lệ chuẩn: điểm chạm đất (chân đá trái, chân trạm, cuối đường ray) phủ ~5,6 x 7,3 ô ở PPU 400.
+    // Đo theo điểm chạm đất, KHÔNG theo điểm thấp nhất mỗi cột (mép mái trạm chìa ra sẽ bị tính nhầm là nền).
+    private const float MinePpu = 400f;
+    private const float MinePpuStore = 495.5f;   // Kho than: cột đèn bên trái -> thu còn ~81%
+
     private const string PrefabRoot = "Assets/Prefabs/Art";
     private const string TestScenePath = "Assets/Scenes/ArtTestMap.unity";
 
@@ -31,10 +36,12 @@ public static class ArtAssetSync
         public Vector2 pivot;
         public Vector2 spriteOffset; // offset của child Sprite so với góc footprint (prop nhỏ đặt giữa ô)
         public bool makePrefab;
+        public float ppu; // 0 = PixelsPerUnit chuẩn; ảnh không vẽ theo lưới 400 px thì đặt riêng cho vừa footprint
 
-        public Art(string path, int fx, int fy, float px, float py, bool makePrefab = true, float ox = 0f, float oy = 0f)
+        public Art(string path, int fx, int fy, float px, float py, bool makePrefab = true, float ox = 0f, float oy = 0f, float ppu = 0f)
         {
             this.path = path;
+            this.ppu = ppu;
             footprint = new Vector2Int(fx, fy);
             pivot = new Vector2(px, py);
             spriteOffset = new Vector2(ox, oy);
@@ -62,6 +69,9 @@ public static class ArtAssetSync
         new Art("Assets/Texture/Building/Hospital.png", 2, 2, 0.5f, 0f),
         new Art("Assets/Texture/Building/QuarantineStation.png", 2, 2, 0.5f, 0f),
         new Art("Assets/Texture/Building/Forge.png", 2, 2, 0.5f, 0f),
+        // Trại gỗ: bố cục ảnh sâu ~4x4 ô ở PPU 400 (lán lùi ra sau, đống gỗ bên phải) -> PPU 535 để nền vừa 3x3;
+        // pivot = góc pallet dưới cùng
+        new Art("Assets/Texture/Building/LumberCamp.png", 3, 3, 548f / 1182f, 0f, true, 0f, 0f, 535f),
         new Art("Assets/Texture/Building/Housing_3x3.png", 3, 3, 0.49f, 0f),
         new Art("Assets/Texture/Building/CityHall.png", 3, 3, 0.5f, 0f),
         new Art("Assets/Texture/Building/ResearchCenter.png", 3, 3, 0.5f, 0f),
@@ -69,8 +79,10 @@ public static class ArtAssetSync
 
         // Coal
         new Art("Assets/Texture/Coal/CoalCart.png", 1, 1, 0.46f, 0.25f, true, 0f, 0.25f),
-        new Art("Assets/Texture/Coal/CoalStore.png", 2, 2, 528f / 956f, 0f),
-        new Art("Assets/Texture/Coal/CoalCave.png", 4, 8, 1674f / 2466f, 0f),
+        // Kho than / Mỏ: thu nhỏ art để phần nền (đường viền đáy của ảnh) nằm gọn trong footprint, không đè lên ô bên cạnh.
+        // Pivot = giao của hai mép sau cùng của nền (có thể nằm dưới đáy ảnh), PPU = khít cạnh dài nhất.
+        new Art("Assets/Texture/Coal/CoalStore.png", 2, 2, 495f / 956f, -18.25f / 603f, true, 0f, 0f, MinePpuStore),
+        new Art("Assets/Texture/Coal/CoalCave.png", 6, 8, 1370f / 2466f, -301.5f / 1146f, true, 0f, 0f, MinePpu),
 
         // Farm: khung 10x8, ruộng 4x6 đặt vào ô trống tại FarmCropSlotOffset
         new Art("Assets/Texture/Farm/Farm.png", 10, 8, 1602f / 3604f, 0f),
@@ -110,7 +122,7 @@ public static class ArtAssetSync
 
             ti.textureType = TextureImporterType.Sprite;
             ti.spriteImportMode = SpriteImportMode.Single;
-            ti.spritePixelsPerUnit = PixelsPerUnit;
+            ti.spritePixelsPerUnit = art.ppu > 0f ? art.ppu : PixelsPerUnit;
             ti.mipmapEnabled = false;
             ti.alphaIsTransparency = true;
             ti.filterMode = FilterMode.Bilinear;
@@ -171,6 +183,7 @@ public static class ArtAssetSync
 
         AttachMineCart();
         AddNightLights();
+        AddWorkSpots();
 
         AssetDatabase.SaveAssets();
         Debug.Log($"[ArtAssetSync] Đã tạo {count} prefab trong {PrefabRoot}");
@@ -178,7 +191,7 @@ public static class ArtAssetSync
 
     // Xe goòng là một phần của Mỏ: đặt trên đường ray trước cửa hầm (vị trí tính theo tỉ lệ ảnh CoalCave).
     private static readonly Vector2 MineCartImageFraction = new Vector2(0.4663f, 0.733f);   // (x từ trái, y từ trên)
-    private const float MineCartScale = 0.8f;
+    private const float MineCartScale = 0.8f * PixelsPerUnit / MinePpu;   // thu theo art Mỏ
 
     [MenuItem("LordSim/Art/6. Attach Cart To Mine")]
     public static void AttachMineCart()
@@ -217,6 +230,48 @@ public static class ArtAssetSync
         Debug.Log($"[ArtAssetSync] Đã gắn xe goòng vào Mỏ tại {local}");
     }
 
+    // Điểm làm việc (child BuildingView.WorkSpotName): công nhân đi tới đó rồi khuất vào trong, không đứng giữa sân.
+    // Vị trí theo tỉ lệ ảnh (x từ trái, y từ trên), đổi ra toạ độ cục bộ theo pivot / PPU hiện tại của sprite.
+    private static readonly (string prefab, string texture, Vector2 imageFraction)[] WorkSpots =
+    {
+        ("Coal/CoalCave", "Assets/Texture/Coal/CoalCave.png", new Vector2(0.325f, 0.56f)),              // Mỏ: sàn hầm chỗ đường ray đi vào
+        ("Building/LumberCamp", "Assets/Texture/Building/LumberCamp.png", new Vector2(0.33f, 0.44f)),  // Trại gỗ: sàn lán cạnh bàn dụng cụ
+        ("Coal/CoalStore", "Assets/Texture/Coal/CoalStore.png", new Vector2(0.59f, 0.48f)),            // Kho than: lòng bể than
+    };
+
+    [MenuItem("LordSim/Art/9. Add Work Spots")]
+    public static void AddWorkSpots()
+    {
+        foreach ((string prefab, string texture, Vector2 fraction) in WorkSpots)
+        {
+            string path = $"{PrefabRoot}/{prefab}.prefab";
+            Sprite sprite = LoadSprite(texture);
+            if (sprite == null || AssetDatabase.LoadAssetAtPath<GameObject>(path) == null)
+            {
+                Debug.LogWarning($"[ArtAssetSync] Thiếu prefab / sprite cho điểm làm việc: {path}");
+                continue;
+            }
+
+            Rect rect = sprite.rect;
+            float ppu = sprite.pixelsPerUnit;
+            Vector2 local = new Vector2(
+                (fraction.x * rect.width - sprite.pivot.x) / ppu,
+                ((1f - fraction.y) * rect.height - sprite.pivot.y) / ppu);
+
+            GameObject root = PrefabUtility.LoadPrefabContents(path);
+            Transform old = root.transform.Find(BuildingView.WorkSpotName);
+            if (old != null)
+                Object.DestroyImmediate(old.gameObject);
+            GameObject spot = new GameObject(BuildingView.WorkSpotName);
+            spot.transform.SetParent(root.transform, false);
+            spot.transform.localPosition = local;
+
+            PrefabUtility.SaveAsPrefabAsset(root, path);
+            PrefabUtility.UnloadPrefabContents(root);
+            Debug.Log($"[ArtAssetSync] Điểm làm việc {prefab}: {local}");
+        }
+    }
+
     // Đèn đêm (Point Light 2D): prefab, vị trí so với gốc footprint (unit), bán kính ngoài, màu, cường độ đêm, độ lập loè.
     // Vị trí đo từ ảnh: x = (px - pivotX) / 400, y = (cao ảnh - py) / 400.
     private struct NightLightSpec
@@ -250,7 +305,8 @@ public static class ArtAssetSync
         new NightLightSpec("Building/Forge", 0.4f, 0.4f, 1.6f, FurnaceColor, 1.4f, 0.12f),        // Lò rèn: miệng lò
         new NightLightSpec("Building/Housing", 0.4f, 0.58f, 1.3f, WindowColor, 1.25f, 0.03f),      // Nhà dân: cửa sổ + cửa
         new NightLightSpec("Building/Housing_3x3", 0.53f, 0.84f, 1.7f, WindowColor, 1f, 0.03f),   // Nhà lớn: cửa + đèn lồng
-        new NightLightSpec("Coal/CoalCave", -1.98f, 1.57f, 1.5f, WindowColor, 1.1f, 0.05f),        // Mỏ: đèn lồng cửa hầm
+        new NightLightSpec("Building/LumberCamp", -0.16f, 1.47f, 1.5f, WindowColor, 1.1f, 0.05f),  // Trại gỗ: đèn lồng trong lán (PPU 535)
+        new NightLightSpec("Coal/CoalCave", -1.22f, 2.15f, 1.5f, WindowColor, 1.1f, 0.05f),        // Mỏ: đèn lồng cửa hầm
     };
 
     [MenuItem("LordSim/Art/5. Add Night Lights")]
@@ -359,6 +415,7 @@ public static class ArtAssetSync
         (BuildingType.LargeHouse, "Building/Housing_3x3"),
         (BuildingType.QuarantineWard, "Building/QuarantineStation"),
         (BuildingType.Forge, "Building/Forge"),
+        (BuildingType.LumberCamp, "Building/LumberCamp"),
         (BuildingType.Farm, "Farm/Farm_Field"),
         (BuildingType.Mine, "Coal/CoalCave"),
         (BuildingType.Furnace, "Building/Fireplace"),

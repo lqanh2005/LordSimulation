@@ -237,9 +237,47 @@ public class PlacementManager : MonoBehaviour
         }
     }
 
+    // ==========================================
+    // Ô ĐƯỜNG (autotile theo ô đường kề bên)
+    // ==========================================
+
+    private int roadVisualVersion = -1;
+    private readonly HashSet<Vector2Int> roadCellsCache = new HashSet<Vector2Int>();
+
+    private void RefreshRoadTiles()
+    {
+        if (roadVisualVersion == RoadNetwork.Version)
+            return;
+        roadVisualVersion = RoadNetwork.Version;
+
+        roadCellsCache.Clear();
+        foreach (BuildingView view in buildingViews.Values)
+        {
+            if (view != null && view.Type == BuildingType.Road)
+                roadCellsCache.Add(view.Origin);
+        }
+
+        foreach (BuildingView view in buildingViews.Values)
+        {
+            if (view == null || view.Type != BuildingType.Road)
+                continue;
+            RoadTileView tile = view.GetComponent<RoadTileView>();
+            if (tile == null)
+                continue;
+
+            Vector2Int c = view.Origin;
+            tile.Apply(RoadTileView.GetMask(
+                roadCellsCache.Contains(c + Vector2Int.right),
+                roadCellsCache.Contains(c + Vector2Int.up),
+                roadCellsCache.Contains(c + Vector2Int.left),
+                roadCellsCache.Contains(c + Vector2Int.down)), c);
+        }
+    }
+
     private void Update()
     {
         RefreshNightLights();
+        RefreshRoadTiles();
 
         if (Keyboard.current != null && Keyboard.current.xKey.wasPressedThisFrame)
         {

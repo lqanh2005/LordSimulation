@@ -212,7 +212,7 @@ public class SettingsPopup : MonoBehaviour
 
         _window = UIWidgets.CreateWindow(canvas.transform, "SettingsPopup", new Vector2(1514f, 817f), "Cài đặt", Hide, 63f);
 
-        string[] tabNames = { "Hiển thị", "Âm thanh", "Game / UI", "Hỗ trợ", "Điều khiển" };
+        string[] tabNames = { "Hiển thị", "Âm thanh", "Trò chơi / Giao diện", "Hỗ trợ", "Điều khiển" };
         for (int i = 0; i < tabNames.Length; i++)
         {
             int index = i;
@@ -331,11 +331,11 @@ public class SettingsPopup : MonoBehaviour
         RectTransform page = Page(content, "Page_Help");
         TextMeshProUGUI text = UIWidgets.Text(page, "Txt_Help",
             "<color=#FFD77E>Mục tiêu</color>: sống sót qua mùa đông đầu tiên mà thành không sụp đổ.\n\n" +
-            "• Kiểm duyệt người tị nạn ở Cổng: Cho vào / Từ chối / Cách ly — mỗi lựa chọn đều có cái giá.\n" +
+            "• Kiểm duyệt người tị nạn ở Cổng: Cho vào / Từ chối / Cách ly - mỗi lựa chọn đều có cái giá.\n" +
             "• Dự trữ Than trước mùa đông, thiếu sưởi dân sẽ chết cóng.\n" +
             "• Mỗi Giếng nước cấp nước cho 15 người; thiếu giếng dân sẽ khát và uống nước bẩn.\n" +
-            "• Thi thể không thu gom sinh Miasma → dịch bệnh → bạo loạn.\n" +
-            "• Ban hành Luật để tự động hoá việc kiểm duyệt ở Cổng.\n" +
+            "• Thi thể không thu gom sinh Chướng khí → dịch bệnh → bạo loạn.\n" +
+            "• Ban hành Sắc lệnh để tự động hoá việc kiểm duyệt ở Cổng.\n" +
             "• Bấm vào thông báo để tới ngay nơi đang có vấn đề.",
             19f, UISkin.Cream, TextAlignmentOptions.TopLeft);
         text.textWrappingMode = TextWrappingModes.Normal;
@@ -350,12 +350,12 @@ public class SettingsPopup : MonoBehaviour
         ("Lăn chuột", "Phóng to / thu nhỏ"),
         ("Space", "Tạm dừng"),
         ("Tab", "Đổi tốc độ x1 / x2 / x3"),
-        ("1 – 6", "Nhóm xây dựng"),
+        ("1 - 6", "Nhóm xây dựng"),
         ("Delete / X", "Chế độ phá dỡ"),
         ("G", "Tới Cổng"),
         ("H", "Về trung tâm"),
         ("T", "Cây nghiên cứu"),
-        ("E", "Luật (Sắc lệnh)"),
+        ("E", "Sắc lệnh"),
         ("F5", "Lưu nhanh"),
         ("Esc", "Đóng cửa sổ / Tạm dừng"),
     };

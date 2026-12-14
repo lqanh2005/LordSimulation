@@ -107,7 +107,7 @@ public class EdictConditionRowView : MonoBehaviour
             foreach (var v in _values)
                 labels.Add(v.label);
             if (labels.Count == 0)
-                labels.Add("(chưa mở note nào)");
+                labels.Add("(chưa mở ghi chú nào)");
             Fill(_ddValue, labels);
         }
 

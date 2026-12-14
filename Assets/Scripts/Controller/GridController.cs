@@ -869,6 +869,15 @@ public class GridController : MonoBehaviour
         return new Vector2Int(x, y);
     }
 
+    /// <summary>Toạ độ ô liên tục (không làm tròn): tâm ô (x, y) nằm ở số nguyên, ô phủ [x-0.5, x+0.5].</summary>
+    public Vector2 WorldToGridContinuous(Vector3 worldPos)
+    {
+        Vector3 local = transform.InverseTransformPoint(worldPos);
+        float a = local.x / (tileSize.x * 0.5f);
+        float b = local.y / (tileSize.y * 0.5f);
+        return new Vector2((a + b) * 0.5f, (b - a) * 0.5f);
+    }
+
     public Vector3 GetFootprintCenterWorld(Vector2Int origin, int size)
     {
         return GetFootprintCenterWorld(origin, new Vector2Int(size, size));

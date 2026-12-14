@@ -37,8 +37,8 @@ public static class SaveLoadWindow
 
         _mode = mode;
         _onLoad = onLoad;
-        _window.title.text = mode == Mode.Save ? "Lưu game" : "Tải game";
-        _actionLabel.text = mode == Mode.Save ? "Lưu game" : "Tải game";
+        _window.title.text = mode == Mode.Save ? "Lưu trò chơi" : "Tải bản lưu";
+        _actionLabel.text = mode == Mode.Save ? "Lưu trò chơi" : "Tải bản lưu";
 
         int latest = manager.GetLatestSlot();
         _selected = mode == Mode.Save ? manager.ActiveSlot : Mathf.Max(0, latest);
@@ -163,7 +163,7 @@ public static class SaveLoadWindow
             return false;
 
         _rows.Clear();
-        _window = UIWidgets.CreateWindow(canvas.transform, "SaveLoadWindow", new Vector2(1276f, 622f), "Lưu game", Close, 56f, 190f);
+        _window = UIWidgets.CreateWindow(canvas.transform, "SaveLoadWindow", new Vector2(1276f, 622f), "Lưu trò chơi", Close, 56f, 190f);
 
         RectTransform listViewport;
         RectTransform list = UIWidgets.ScrollList(_window.frame, "SlotList", 17f, new RectOffset(0, 0, 0, 0), out listViewport);
@@ -201,7 +201,7 @@ public static class SaveLoadWindow
         _selectedInfo.textWrappingMode = TextWrappingModes.Normal;
         UIWidgets.TopLeft(_selectedInfo.rectTransform, 98f, 35f, 370f, 100f);
 
-        _action = UIWidgets.BoxButton(_window.frame, "Btn_Action", "Lưu game", 18f, OnAction, false);
+        _action = UIWidgets.BoxButton(_window.frame, "Btn_Action", "Lưu trò chơi", 18f, OnAction, false);
         UIWidgets.TopLeft((RectTransform)_action.transform, 753f, 501f, 491f, 70f);
         _actionLabel = _action.GetComponentInChildren<TextMeshProUGUI>();
 

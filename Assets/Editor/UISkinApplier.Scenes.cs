@@ -46,8 +46,8 @@ public static partial class UISkinApplier
         (RectTransform btn, string label)[] order =
         {
             (btnContinue, "TIẾP TỤC"),
-            (btnNew, "GAME MỚI"),
-            (btnLoad, "TẢI GAME"),
+            (btnNew, "VÁN MỚI"),
+            (btnLoad, "TẢI BẢN LƯU"),
             (btnSettings, "CÀI ĐẶT"),
             (btnQuit, "THOÁT")
         };

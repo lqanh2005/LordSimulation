@@ -25,6 +25,8 @@ public class ImmigrationManager : MonoBehaviour
     public void Init()
     {
         ResolveDependencies();
+        _cityStatHook = GetCityStat;
+        EdictRules.CityStatProvider = _cityStatHook;
         if (popupUi == null)
             popupUi = GetComponent<ImmigrationPopupUI>() ?? gameObject.AddComponent<ImmigrationPopupUI>();
         popupUi.Bind(this);
@@ -44,6 +46,92 @@ public class ImmigrationManager : MonoBehaviour
     private void OnDisable()
     {
         GameEvents.Unlisten(EventID.MonthChanged, OnMonthChanged);
+    }
+
+    private void OnDestroy()
+    {
+        if (_cityStatHook != null && EdictRules.CityStatProvider == _cityStatHook)
+            EdictRules.CityStatProvider = null;
+    }
+
+    // ==========================================
+    // SỐ LIỆU CHO ĐIỀU KIỆN SẮC LỆNH
+    // ==========================================
+    private System.Func<EdictCityStat, float> _cityStatHook;
+
+    /// <summary>Số liệu nhà ở / việc làm / hàng chờ cho điều kiện sắc lệnh (tính theo mẫu cư dân).</summary>
+    public float GetCityStat(EdictCityStat stat)
+    {
+        if (stat == EdictCityStat.WaitingFamilies)
+            return CountFamilies();
+        if (stat == EdictCityStat.QuarantineFree)
+            return GetFreeQuarantineSlots();
+
+        if (residentManager == null || buildingManager == null)
+            ResolveDependencies();
+        if (residentManager == null || buildingManager == null)
+            return 0f;
+
+        switch (stat)
+        {
+            case EdictCityStat.HousingFree:
+            case EdictCityStat.LargestHouseFree:
+            {
+                int total = 0, largest = 0;
+                for (int i = 0; i < buildingManager.activeCount; i++)
+                {
+                    ref BuildingData b = ref buildingManager.GetBuildingRef(i);
+                    if (!ResidentAssignmentRules.IsNormalHousing(b.buildingType)
+                        || !ResidentAssignmentRules.IsBuildingAcceptingResidents(in b))
+                        continue;
+                    int free = Mathf.Max(0, EmergencyOrders.GetHousingCapacity(in b) - b.currentOccupancy);
+                    total += free;
+                    largest = Mathf.Max(largest, free);
+                }
+                if (stat == EdictCityStat.LargestHouseFree)
+                    return largest;
+                // Người vô gia cư (kể cả gia đình vừa cho vào, chưa kịp xếp nhà) sẽ lấp chỗ trống trước
+                return Mathf.Max(0, total - CountHomeless(out _));
+            }
+            case EdictCityStat.HomelessPercent:
+            {
+                int homeless = CountHomeless(out int alive);
+                return alive > 0 ? homeless * 100f / alive : 0f;
+            }
+            case EdictCityStat.UnemployedPercent:
+            {
+                int workers = 0, idle = 0;
+                int clerkId = globalSystemManager != null ? globalSystemManager.GetGlobalDataRef().gateClerkResidentID : 0;
+                for (int i = 0; i < residentManager.activeCount; i++)
+                {
+                    ref ResidentData r = ref residentManager.allResidents[i];
+                    if (!ResidentAssignmentRules.CanWork(in r) || ResidentAssignmentRules.NeedsQuarantineHousing(in r))
+                        continue;
+                    workers++;
+                    if (r.assignedWorkID < 0 && (clerkId == 0 || r.residentID != clerkId))
+                        idle++;
+                }
+                return workers > 0 ? idle * 100f / workers : 0f;
+            }
+            default:
+                return 0f;
+        }
+    }
+
+    private int CountHomeless(out int alive)
+    {
+        alive = 0;
+        int homeless = 0;
+        for (int i = 0; i < residentManager.activeCount; i++)
+        {
+            ref ResidentData r = ref residentManager.allResidents[i];
+            if (!r.isAlive)
+                continue;
+            alive++;
+            if (r.assignedHouseID < 0 && !ResidentAssignmentRules.NeedsQuarantineHousing(in r))
+                homeless++;
+        }
+        return homeless;
     }
 
     private void OnMonthChanged(object param)
@@ -709,8 +797,8 @@ public class ImmigrationManager : MonoBehaviour
         if (!TryResolveFamily(in family, out RuleActionData action, out int index, out bool usedElse))
         {
             reason = edictManager == null || edictManager.activeCount <= 0
-                ? "Chưa có sắc lệnh nhập cư — bạn tự quyết định."
-                : "Không sắc lệnh nào khớp với gia đình này → duyệt tay.";
+                ? "Chưa có sắc lệnh nhập cư - bạn tự quyết định."
+                : "Không sắc lệnh nào khớp với gia đình này → duyệt thủ công.";
             return RuleAction.ManualReview;
         }
 
@@ -718,7 +806,7 @@ public class ImmigrationManager : MonoBehaviour
         var sb = new System.Text.StringBuilder(128);
         string name = string.IsNullOrEmpty(rule.ruleName) ? $"#{rule.ruleID}" : rule.ruleName;
         sb.Append("Sắc lệnh \"").Append(name).Append("\" (ưu tiên ").Append(rule.executionOrder + 1).Append(") ");
-        sb.Append(usedElse ? "— không luật nào khớp, dùng nhánh Else vì không thoả: " : "khớp: ");
+        sb.Append(usedElse ? "- không sắc lệnh nào khớp, dùng nhánh Ngược lại vì không thoả: " : "khớp: ");
         sb.Append(EdictRuleCatalog.DescribeLogic(in rule));
         sb.Append(" → ").Append(EdictRuleCatalog.DescribeAction(in action));
         reason = sb.ToString();
@@ -820,7 +908,7 @@ public class ImmigrationManager : MonoBehaviour
 
         InspectIndex = waitingCount > 0 ? FamilyStart(0) : 0;
         if (processed > 0)
-            NotificationFeed.Show($"Gate Clerk đã xử lý {processed} gia đình theo sắc lệnh", NoticeLevel.Info, "gate-clerk", UIActions.OpenGate);
+            NotificationFeed.Show($"Kiểm soát viên Cổng đã xử lý {processed} gia đình theo sắc lệnh", NoticeLevel.Info, "gate-clerk", UIActions.OpenGate);
         return processed;
     }
 

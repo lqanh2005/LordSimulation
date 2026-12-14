@@ -150,12 +150,12 @@ public class FarmCropPopup : MonoBehaviour
         string crop;
         if (BuildingRules.IsUnderConstruction(in farm))
             crop = farm.cropType == CropType.None
-                ? "Đang xây — chọn cây để trồng khi xong"
-                : $"Đang xây — sẽ trồng {FarmCropRules.GetCropName(farm.cropType)}";
+                ? "Đang xây - chọn cây để trồng khi xong"
+                : $"Đang xây - sẽ trồng {FarmCropRules.GetCropName(farm.cropType)}";
         else if (farm.cropType == CropType.None)
-            crop = "Đất trống — chọn cây để trồng";
+            crop = "Đất trống - chọn cây để trồng";
         else
-            crop = $"{FarmCropRules.GetCropName(farm.cropType)} — giai đoạn {farm.cropStage + 1}/{FarmCropRules.StageCount}";
+            crop = $"{FarmCropRules.GetCropName(farm.cropType)} - giai đoạn {farm.cropStage + 1}/{FarmCropRules.StageCount}";
 
         // Trạng thái + lý do ngừng, dùng chung luật với popup công trình (GDD 7.2)
         GlobalSystemManager global = HUDLocator.ResolveGlobalSystem(null);

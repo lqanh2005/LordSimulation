@@ -28,6 +28,8 @@ public class ResidentManager : MonoBehaviour
     [Header("Tìm đường A*")]
     [Tooltip("Số lượt A* tối đa mỗi frame — tránh giật khi cả làng đổi ca cùng lúc")]
     [SerializeField] private int maxPathRequestsPerFrame = 8;
+    [Tooltip("Một bước ngoài đường đắt gấp mấy lần một bước trên đường - càng lớn cư dân càng bám đường")]
+    [SerializeField, Min(1)] private int offRoadCostMultiplier = 12;
 
     [Header("Dân khởi đầu (New Game)")]
     [SerializeField] private int startingResidentCount = 5;
@@ -79,6 +81,8 @@ public class ResidentManager : MonoBehaviour
     private ushort _plazaBuildingId;
     private Vector3 _plazaWorld;
     private Vector2Int _plazaCell;
+    private Vector2Int _plazaOrigin;
+    private Vector2Int _plazaSize;
     private readonly List<CommuteGoal> _campfires = new List<CommuteGoal>(8);
     private float _goalHour;
     private bool _reassignPending;
@@ -385,6 +389,12 @@ public class ResidentManager : MonoBehaviour
         // A* chỉ chạy trên GridController; Unity Grid cũ vẫn đi đường thẳng
         if (_pathfinder == null && gridController != null && isometricGrid == null)
             _pathfinder = new GridPathfinder(gridController);
+        if (_pathfinder != null)
+        {
+            _pathfinder.OffRoadCostMultiplier = offRoadCostMultiplier;
+            // Có Tòa thị chính rồi thì chỉ đi trên đường (RoadNetwork)
+            _pathfinder.RoadOnly = RoadNetwork.RoadOnlyMovement;
+        }
     }
 
     public int AddResident(in ResidentData newResident)
@@ -1073,7 +1083,8 @@ public class ResidentManager : MonoBehaviour
 #if UNITY_EDITOR
         TickFreeRoam();
 #endif
-        int gridVersion = gridController != null ? gridController.OccupancyVersion : 0;
+        // Đổi lưới hoặc đổi mạng đường (vd. Tòa thị chính xây xong) -> người đang đi / đang kẹt tìm lại đường
+        int gridVersion = (gridController != null ? gridController.OccupancyVersion : 0) + RoadNetwork.Version;
         int pathBudget = Mathf.Max(1, maxPathRequestsPerFrame);
 
         int count = _activeVisuals.Count;
@@ -1105,9 +1116,35 @@ public class ResidentManager : MonoBehaviour
             }
 
             view.TickPath(step);
-            view.SetIndoors(goal.indoors && !view.IsMoving);
+            bool arrivedInside = goal.indoors && !view.IsMoving && !view.PathBlocked;
+            view.SetIndoors(arrivedInside || IsInsideBuildingArt(view.transform.position));
             ApplyDepthSorting(view);
         }
+    }
+
+    /// <summary>
+    /// Chân cư dân đang nằm trên ô của một công trình VÀ trên phần có hình vẽ của nó (tường, đá, lán…) ->
+    /// coi như đã vào trong: ẩn luôn, không đi xuyên qua hình. Cư dân chỉ đi vào ô công trình khi đó là nơi
+    /// xuất phát / đích (GridPathfinder), nên luật này áp cho cả lúc đi vào lẫn đi ra. Ruộng / đường không tính;
+    /// bãi trống trong footprint (sân Mỏ, Trại gỗ) vẫn đi lại thấy được.
+    /// </summary>
+    private bool IsInsideBuildingArt(Vector3 worldPos)
+    {
+        if (gridController == null)
+            return false;
+
+        Vector2Int c = gridController.WorldToGrid(worldPos);
+        if (!gridController.IsInside(c.x, c.y))
+            return false;
+        GridCell cell = gridController.GetCell(c.x, c.y);
+        if (!cell.IsOccupied || cell.OccupantBuildingId == 0)
+            return false;
+
+        BuildingView view = BuildingView.Find(cell.OccupantBuildingId);
+        if (view == null || IsFlatGroundBuilding(view.Type))
+            return false;
+        // Không có hình để so (khối màu tạm…) -> cả footprint là "trong nhà"
+        return !view.HasArtProfile || view.ClassifyResident(worldPos) == BuildingView.ResidentSide.Behind;
     }
 
     // Cùng sorting layer + thang order với cây/building → vật phía trước che resident đúng
@@ -1116,8 +1153,150 @@ public class ResidentManager : MonoBehaviour
         if (gridController == null)
             return;
 
-        view.SetDepthSorting(gridController.SortingLayerId, gridController.GetDynamicSortingOrder(view.transform.position));
+        Vector3 pos = view.transform.position;
+        int order = gridController.GetDynamicSortingOrder(pos);
+        if (buildingManager != null)
+            order = ClampOrderAroundBuildings(pos, order);
+        view.SetDepthSorting(gridController.SortingLayerId, order);
     }
+
+    private readonly ushort[] _sortSeenIds = new ushort[9];
+
+    /// <summary>
+    /// Công trình nhiều ô chỉ có 1 sorting order (theo tâm footprint), nên chỉ so độ sâu theo tâm thì cư dân
+    /// đi qua ô của công trình hoặc đứng sát mép công trình chữ nhật sẽ bị vẽ đè LÊN công trình.
+    /// Ở đây so cư dân với footprint của các công trình quanh đó (3x3 ô):
+    /// - đứng trong footprint hoặc phía sau (x / y lớn hơn mép sau) -> vẽ dưới công trình (đi vào trong nhà);
+    /// - phía trước (x / y nhỏ hơn mép trước) -> vẽ trên công trình;
+    /// - chéo (trước một trục, sau trục kia) -> so tổng x+y với tâm.
+    /// Mâu thuẫn giữa hai công trình thì ưu tiên "phía sau" (thà bị che còn hơn đứng trên mái).
+    /// Ruộng (công trình phẳng) không che cư dân.
+    /// </summary>
+    private int ClampOrderAroundBuildings(Vector3 worldPos, int order)
+    {
+        Vector2 f = gridController.WorldToGridContinuous(worldPos);
+        int cx = Mathf.RoundToInt(f.x);
+        int cy = Mathf.RoundToInt(f.y);
+        int lower = int.MinValue;
+        int upper = int.MaxValue;
+        int seen = 0;
+
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                GridCell cell = gridController.GetCell(cx + dx, cy + dy);
+                if (!cell.IsOccupied || cell.OccupantBuildingId == 0)
+                    continue;
+
+                ushort id = cell.OccupantBuildingId;
+                bool dup = false;
+                for (int s = 0; s < seen; s++)
+                {
+                    if (_sortSeenIds[s] == id)
+                    {
+                        dup = true;
+                        break;
+                    }
+                }
+                if (dup)
+                    continue;
+                _sortSeenIds[seen++] = id;
+
+                int index = buildingManager.FindBuildingIndexById(id);
+                if (index < 0)
+                    continue;
+
+                ref BuildingData b = ref buildingManager.GetBuildingRef(index);
+                if (IsFlatGroundBuilding(b.buildingType))
+                    continue;
+
+                Vector2Int origin = new Vector2Int(b.coordX, b.coordY);
+                Vector2Int size = Vector2Int.Max(Vector2Int.one, BuildingRules.GetFootprint(in b));
+                int side = GetFootprintSide(f, origin, size);
+
+                int buildingOrder = gridController.GetFootprintSortingOrder(origin, size);
+                BuildingView view = BuildingView.Find(id);
+                int topOrder = view != null ? Mathf.Max(buildingOrder, view.TopOrder) : buildingOrder;
+
+                // Đứng trong footprint của công trình có sân trống (Mỏ, Trại gỗ…): xét theo hình vẽ thật,
+                // không mặc định "đã vào trong nhà" — nếu không người đứng trước xe goòng vẫn bị đường ray che
+                if (side == 0 && view != null && view.HasArtProfile
+                    && view.ClassifyResident(worldPos) == BuildingView.ResidentSide.Front)
+                {
+                    lower = Mathf.Max(lower, OrderAbove(topOrder));
+                    continue;
+                }
+
+                if (side < 0)
+                    lower = Mathf.Max(lower, OrderAbove(topOrder));
+                else
+                    upper = Mathf.Min(upper, OrderBelow(buildingOrder));   // phía sau hoặc đang ở trong
+            }
+        }
+
+        // Công trình ở xa hơn 1 ô nhưng hình vẽ cao chồng lên thân cư dân (nhà sau lưng người đi trên đường…).
+        // Trước / sau quyết định bằng FOOTPRINT (mặt đất thật của công trình), không bằng hình vẽ: phần hình tràn
+        // ra trước footprint (bậc thềm, ống, nền) nằm trên mặt đường — người đứng đó vẫn ở TRƯỚC công trình,
+        // nếu xét theo hình thì cả nửa thân trên bị công trình phía sau che. Hình vẽ chỉ dùng để biết có chồng
+        // lên nhau không (None = không) và để xét người đứng trong footprint.
+        Vector2 feet = worldPos;
+        List<BuildingView> occluders = BuildingView.Occluders;
+        for (int i = 0; i < occluders.Count; i++)
+        {
+            BuildingView view = occluders[i];
+            if (view == null)
+                continue;
+
+            BuildingView.ResidentSide art = view.ClassifyResident(feet);
+            if (art == BuildingView.ResidentSide.None)
+                continue;
+
+            int side = GetFootprintSide(f, view.Origin, view.Footprint);
+            if (side == 0)
+            {
+                // Ruộng: người đang làm đồng trong ô ruộng luôn vẽ trên mặt ruộng (cả lớp cây trồng)
+                if (view.OccludeOnlyOutsideFootprint || art == BuildingView.ResidentSide.Front)
+                    lower = Mathf.Max(lower, OrderAbove(view.TopOrder));
+                else
+                    upper = Mathf.Min(upper, OrderBelow(view.BaseOrder));
+            }
+            else if (side < 0)
+                lower = Mathf.Max(lower, OrderAbove(view.TopOrder));   // trên cả sprite con (xe goòng…)
+            else
+                upper = Mathf.Min(upper, OrderBelow(view.BaseOrder));
+        }
+
+        if (order < lower)
+            order = lower;
+        if (order > upper)
+            order = upper;
+        return order;
+    }
+
+    /// <summary>
+    /// Vị trí chân (toạ độ lưới liên tục) so với footprint: -1 phía trước, 1 phía sau, 0 bên trong.
+    /// Chéo (trước một trục, sau trục kia) thì so tổng x+y với tâm footprint.
+    /// </summary>
+    private static int GetFootprintSide(Vector2 f, Vector2Int origin, Vector2Int size)
+    {
+        float minX = origin.x - 0.5f, maxX = origin.x + size.x - 0.5f;
+        float minY = origin.y - 0.5f, maxY = origin.y + size.y - 0.5f;
+        bool front = f.x < minX || f.y < minY;
+        bool behind = f.x > maxX || f.y > maxY;
+        if (front && behind)
+            return f.x + f.y < (minX + maxX + minY + maxY) * 0.5f ? -1 : 1;
+        return front ? -1 : behind ? 1 : 0;
+    }
+
+    // Cư dân luôn nhận order LẺ (công trình / cây chẵn, GridController.GetDynamicSortingOrder). Sprite con của
+    // công trình có thể lẻ (xe goòng = gốc + 1) -> nhảy qua để không trùng order (trùng thì Unity vẽ tuỳ ý, nhấp nháy).
+    private static int OrderAbove(int order) => (order & 1) == 0 ? order + 1 : order + 2;
+    private static int OrderBelow(int order) => (order & 1) == 0 ? order - 1 : order - 2;
+
+    /// <summary>Công trình nằm sát mặt đất (ruộng): cư dân làm việc trên đó vẫn vẽ phía trên.</summary>
+    private static bool IsFlatGroundBuilding(BuildingType type) =>
+        type == BuildingType.Farm || type == BuildingType.HerbFarm || type == BuildingType.Road;
 
     private void AssignPath(ResidentBase view, in CommuteGoal goal, int gridVersion)
     {
@@ -1128,7 +1307,25 @@ public class ResidentManager : MonoBehaviour
             Vector2Int startCell = gridController.WorldToGrid(view.transform.position);
             ushort startBuilding = gridController.GetOccupantId(startCell.x, startCell.y);
 
-            if (_pathfinder.FindPath(startCell, goal.cell, startBuilding, goal.buildingId, _cellPathBuffer))
+            bool found = _pathfinder.FindPath(startCell, goal.cell, startBuilding, goal.buildingId, _cellPathBuffer);
+            if (!found && _pathfinder.RoadOnly)
+            {
+                // Không có đường tới đích: không đi xuyên cỏ — chỉ bước ra ô đường gần nhất (nếu đang lạc ngoài đường)
+                // rồi đứng chờ; tìm lại khi mạng đường đổi (ResidentBase.NeedsPath)
+                for (int c = 0; c < _cellPathBuffer.Count; c++)
+                {
+                    Vector3 p = gridController.GridToWorld(_cellPathBuffer[c].x, _cellPathBuffer[c].y);
+                    p.z = 0f;
+                    _worldPathBuffer.Add(p);
+                }
+#if UNITY_EDITOR
+                DebugPathFailures++;
+#endif
+                view.SetPath(_worldPathBuffer, goal.world, gridVersion, blocked: true);
+                return;
+            }
+
+            if (found)
             {
                 // Bỏ ô cuối — thay bằng điểm đích chính xác (tâm công trình + slot offset)
                 for (int c = 0; c < _cellPathBuffer.Count - 1; c++)
@@ -1196,6 +1393,9 @@ public class ResidentManager : MonoBehaviour
         if (DayCycle.IsBetween(hour, 19f + DayCycle.PersonalJitter(id, 0.75f, 7), 6f)
             && TryGetNearestCampfire(street.world, id, out CommuteGoal camp))
             return camp;
+        // Chỉ đi trên đường: giữa làng là bãi cỏ, không tới được -> tụ ở quảng trường (Tòa thị chính)
+        if (_pathfinder != null && _pathfinder.RoadOnly && TryGetPlazaGoal(id, out CommuteGoal square))
+            return square;
         return street;
     }
 
@@ -1289,6 +1489,8 @@ public class ResidentManager : MonoBehaviour
                 _plazaBuildingId = b.buildingID;
                 _plazaWorld = GetBuildingWorldPosition(in b);
                 _plazaCell = new Vector2Int(b.coordX + (size.x - 1) / 2, b.coordY + (size.y - 1) / 2);
+                _plazaOrigin = new Vector2Int(b.coordX, b.coordY);
+                _plazaSize = Vector2Int.Max(Vector2Int.one, size);
             }
             else if (b.buildingType == BuildingType.Campfire)
             {
@@ -1308,9 +1510,25 @@ public class ResidentManager : MonoBehaviour
         if (_plazaBuildingId == 0)
             return false;
 
-        goal.world = _plazaWorld + SlotOffset(residentId, 2) * 2.5f;
-        goal.cell = _plazaCell;
         goal.buildingId = _plazaBuildingId;
+
+        // Quảng trường = dải ô ngay trước hai mặt tiền Tòa thị chính (mép -x và -y), không phải trên mái nhà
+        int slots = _plazaSize.x + _plazaSize.y;
+        int pick = DayCycle.PersonalHash(residentId, 13) % slots;
+        Vector2Int cell = pick < _plazaSize.x
+            ? new Vector2Int(_plazaOrigin.x + pick, _plazaOrigin.y - 1)
+            : new Vector2Int(_plazaOrigin.x - 1, _plazaOrigin.y + pick - _plazaSize.x);
+
+        if (gridController != null && gridController.IsInside(cell.x, cell.y) && !gridController.IsOccupied(cell.x, cell.y))
+        {
+            goal.cell = cell;
+            goal.world = CellToWorld(cell.x, cell.y) + SlotOffset(residentId, 2);
+        }
+        else
+        {
+            goal.cell = _plazaCell;
+            goal.world = _plazaWorld + SlotOffset(residentId, 2) * 2.5f;
+        }
         return true;
     }
 
@@ -1353,6 +1571,20 @@ public class ResidentManager : MonoBehaviour
             building.coordX + (footprint.x - 1) / 2,
             building.coordY + (footprint.y - 1) / 2);
         goal.buildingId = building.buildingID;
+
+        // Chỗ làm có điểm làm việc riêng (cửa hầm Mỏ): đi tới đó rồi khuất vào trong, không đứng giữa sân / đường ray
+        if (slot == 1 && BuildingView.TryGetWorkSpot(building.buildingID, out Vector3 spot))
+        {
+            goal.world = spot + SlotOffset(residentId, slot) * 0.25f;
+            if (gridController != null)
+            {
+                Vector2Int c = gridController.WorldToGrid(spot);
+                goal.cell = new Vector2Int(
+                    Mathf.Clamp(c.x, building.coordX, building.coordX + footprint.x - 1),
+                    Mathf.Clamp(c.y, building.coordY, building.coordY + footprint.y - 1));
+            }
+            goal.indoors = true;
+        }
         return true;
     }
 

@@ -37,7 +37,9 @@ public static class BuildingStatusRules
 
         if (!roadConnected)
         {
-            reason = "Không hoạt động — chưa nối đường tới Tòa thị chính / Kho";
+            reason = ResidentAssignmentRules.IsHousingBuilding(b.buildingType)
+                ? "Không ai vào ở được - chưa nối đường tới Tòa thị chính"
+                : "Không hoạt động - chưa nối đường tới Tòa thị chính";
             return BuildingStatusLevel.Stopped;
         }
 
@@ -45,7 +47,7 @@ public static class BuildingStatusRules
 
         if (FarmCropRules.HasCropSlot(type) && b.cropType == CropType.None)
         {
-            reason = "Không hoạt động — ruộng trống, chưa chọn cây trồng";
+            reason = "Không hoạt động - ruộng trống, chưa chọn cây trồng";
             return BuildingStatusLevel.Stopped;
         }
 
@@ -53,14 +55,14 @@ public static class BuildingStatusRules
         {
             ProfessionType need = ResidentAssignmentRules.GetProfessionForWorkplace(type);
             string who = need != ProfessionType.None ? ResidentInfoPopup.GetProfessionName(need) : "công nhân";
-            reason = $"Không hoạt động — không có {who.ToLowerInvariant()}";
+            reason = $"Không hoạt động - không có {who.ToLowerInvariant()}";
             return BuildingStatusLevel.Stopped;
         }
 
         if (ResidentProductionRules.TryGetInput(type, out ResourceType input, out _)
             && ResidentProductionRules.GetStock(in global, input) <= 0)
         {
-            reason = $"Không hoạt động — thiếu {MerchantManager.GetResourceName(input).ToLowerInvariant()}";
+            reason = $"Không hoạt động - thiếu {MerchantManager.GetResourceName(input).ToLowerInvariant()}";
             return BuildingStatusLevel.Stopped;
         }
 
@@ -70,7 +72,7 @@ public static class BuildingStatusRules
             case BuildingType.QuarantineWard:
                 if (global.stockMedicine <= 0)
                 {
-                    reason = "Thiếu thuốc men — chữa bệnh kém hiệu quả";
+                    reason = "Thiếu thuốc men - chữa bệnh kém hiệu quả";
                     return BuildingStatusLevel.Limited;
                 }
                 break;
@@ -85,7 +87,7 @@ public static class BuildingStatusRules
             }
             if (global.CurrentSeason == SeasonType.Winter && global.stockCoal <= 0)
             {
-                reason = "Thiếu than — người ở đây đang bị lạnh";
+                reason = "Thiếu than - người ở đây đang bị lạnh";
                 return BuildingStatusLevel.Stopped;
             }
         }
@@ -93,13 +95,13 @@ public static class BuildingStatusRules
         if (ResidentProductionRules.IsProductionBuilding(type)
             && ResidentProductionRules.GetSeasonMultiplier(type, global.CurrentSeason) < 0.5f)
         {
-            reason = "Mùa đông — sản lượng giảm mạnh";
+            reason = "Mùa đông - sản lượng giảm mạnh";
             return BuildingStatusLevel.Limited;
         }
 
         if (b.maxWorkers > 0 && b.currentWorkers < b.maxWorkers)
         {
-            reason = $"Hoạt động — thiếu người ({b.currentWorkers}/{b.maxWorkers})";
+            reason = $"Hoạt động - thiếu người ({b.currentWorkers}/{b.maxWorkers})";
             return BuildingStatusLevel.Limited;
         }
 

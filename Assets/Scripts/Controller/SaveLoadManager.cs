@@ -192,14 +192,14 @@ public class SaveLoadManager : MonoBehaviour
         if (string.IsNullOrEmpty(_saveFilePath))
         {
             Debug.LogError("[SaveLoadManager] Chưa Init() — không thể lưu.");
-            GameEvents.Post(EventID.SaveFailed, "Save path not initialized");
+            GameEvents.Post(EventID.SaveFailed, "Chưa khởi tạo thư mục lưu");
             return;
         }
 
         if (GamePlayController.Instance == null || GamePlayController.Instance.playerContain == null)
         {
             Debug.LogError("[SaveLoadManager] GamePlayController hoặc PlayerContain chưa sẵn sàng.");
-            GameEvents.Post(EventID.SaveFailed, "Gameplay not ready");
+            GameEvents.Post(EventID.SaveFailed, "Màn chơi chưa sẵn sàng");
             return;
         }
 
@@ -275,21 +275,21 @@ public class SaveLoadManager : MonoBehaviour
         if (string.IsNullOrEmpty(_saveFilePath))
         {
             Debug.LogError("[SaveLoadManager] Chưa Init() — không thể nạp.");
-            GameEvents.Post(EventID.LoadFailed, "Save path not initialized");
+            GameEvents.Post(EventID.LoadFailed, "Chưa khởi tạo thư mục lưu");
             return false;
         }
 
         if (!File.Exists(_saveFilePath))
         {
             Debug.LogWarning($"[SaveLoadManager] Không tìm thấy file save tại: {_saveFilePath}");
-            GameEvents.Post(EventID.LoadFailed, "File not found");
+            GameEvents.Post(EventID.LoadFailed, "Không tìm thấy bản lưu");
             return false;
         }
 
         if (GamePlayController.Instance == null || GamePlayController.Instance.playerContain == null)
         {
             Debug.LogError("[SaveLoadManager] GamePlayController hoặc PlayerContain chưa sẵn sàng.");
-            GameEvents.Post(EventID.LoadFailed, "Gameplay not ready");
+            GameEvents.Post(EventID.LoadFailed, "Màn chơi chưa sẵn sàng");
             return false;
         }
 

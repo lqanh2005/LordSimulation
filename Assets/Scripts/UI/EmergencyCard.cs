@@ -116,7 +116,7 @@ public class EmergencyCardTimer : MonoBehaviour
         float left = Mathf.Clamp01(1f - g.GetGlobalDataRef().timeTickProgress);
         float seconds = g.SpeedMultiplier > 0f ? left * g.RealSecondsPerMonth / g.SpeedMultiplier : float.PositiveInfinity;
         _text.text = float.IsInfinity(seconds)
-            ? "Thời gian đang dừng — hết tháng mà chưa chọn sẽ tính là Không làm gì"
+            ? "Thời gian đang dừng - hết tháng mà chưa chọn sẽ tính là Không làm gì"
             : $"Còn khoảng {Mathf.CeilToInt(seconds)} giây (hết tháng) để quyết định";
     }
 }

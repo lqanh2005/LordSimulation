@@ -144,13 +144,17 @@ public static class ResidentStressTest
         var perType = new Dictionary<BuildingType, int>();
         ref GlobalSystemData g = ref contain.globalSystemManager.GetGlobalDataRef();
 
+        // Mỗi ô đường cũng là 1 công trình -> giữ chỗ trong giới hạn cho đường quanh mỗi công trình
+        // (xấp xỉ nửa chu vi phần chừa ra, vì đường được dùng chung giữa hai công trình kề nhau)
+        int reservedRoads = 0;
+
         Stopwatch sw = Stopwatch.StartNew();
-        while (bm.activeCount < limit && full.Count < TownTypes.Length)
+        while (bm.activeCount + reservedRoads < limit && full.Count < TownTypes.Length)
         {
             bool any = false;
             foreach (BuildingType type in TownTypes)
             {
-                if (bm.activeCount >= limit)
+                if (bm.activeCount + reservedRoads >= limit)
                     break;
                 if (full.Contains(type))
                     continue;
@@ -165,6 +169,8 @@ public static class ResidentStressTest
                     placed++;
                     perType.TryGetValue(type, out int n);
                     perType[type] = n + 1;
+                    Vector2Int fp = placement.database.GetConfig(type).Footprint;
+                    reservedRoads += fp.x + fp.y + 1;
                 }
                 else
                 {
@@ -175,15 +181,72 @@ public static class ResidentStressTest
                 break;
         }
 
+        g.stockWood = Mathf.Max(g.stockWood, 100000);
+        g.treasuryGold = Mathf.Max(g.treasuryGold, 100000);
+        int roads = FillRoadsAroundBuildings(placement, grid, bm, limit);
+        placed += roads;
+
         for (int m = 0; m < 6; m++)
             bm.ProcessMonthlyConstruction();
+        RoadNetwork.MarkDirty();
         Reassign(contain);
         sw.Stop();
 
-        var sb = new StringBuilder($"Đặt {placed} công trình trong {sw.Elapsed.TotalMilliseconds:0} ms (tổng {bm.activeCount}/{BuildingManager.MAX_BUILDINGS}): ");
+        int needRoad = 0, linked = 0;
+        for (int i = 0; i < bm.activeCount; i++)
+        {
+            ref BuildingData b = ref bm.allBuildings[i];
+            if (!RoadNetwork.RequiresRoad(b.buildingType))
+                continue;
+            needRoad++;
+            if (RoadNetwork.IsLinked(in b))
+                linked++;
+        }
+
+        var sb = new StringBuilder($"Đặt {placed} công trình (gồm {roads} ô đường) trong {sw.Elapsed.TotalMilliseconds:0} ms (tổng {bm.activeCount}/{BuildingManager.MAX_BUILDINGS}, nối đường {linked}/{needRoad}{(RoadNetwork.HasHub ? "" : ", chưa có Tòa thị chính")}): ");
         foreach (var pair in perType)
             sb.Append(pair.Key).Append(" x").Append(pair.Value).Append(", ");
         return sb.ToString();
+    }
+
+    /// <summary>
+    /// Lấp Đường vào mọi ô trống sát (8 hướng) một công trình không phải đường — tức phần lối đi chừa quanh
+    /// công trình — để mạng đường phủ cả bản đồ như thành thật. Dừng khi chạm giới hạn công trình.
+    /// </summary>
+    private static int FillRoadsAroundBuildings(PlacementManager placement, GridController grid, BuildingManager bm, int limit)
+    {
+        BuildingConfig road = placement.database != null ? placement.database.GetConfig(BuildingType.Road) : null;
+        if (road == null || !placement.IsResearched(BuildingType.Road))
+            return 0;
+
+        int count = 0;
+        for (int y = 0; y < grid.Height && bm.activeCount < limit; y++)
+        {
+            for (int x = 0; x < grid.Width && bm.activeCount < limit; x++)
+            {
+                if (!NextToSolidBuilding(grid, x, y))
+                    continue;
+                Vector2Int cell = new Vector2Int(x, y);
+                if (placement.CheckAreaAvailable(cell, Vector2Int.one) && placement.PlaceAt(cell, BuildingType.Road))
+                    count++;
+            }
+        }
+        return count;
+    }
+
+    private static bool NextToSolidBuilding(GridController grid, int x, int y)
+    {
+        for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if (dx == 0 && dy == 0)
+                    continue;
+                int nx = x + dx, ny = y + dy;
+                // Ô đường không chặn đi lại (IsOccupied = false) nên chỉ công trình thật được tính
+                if (grid.IsInside(nx, ny) && grid.IsOccupied(nx, ny) && grid.GetOccupantId(nx, ny) != 0)
+                    return true;
+            }
+        return false;
     }
 
     private static bool PlaceInFreeSpot(PlacementManager placement, GridController grid, BuildingType type,

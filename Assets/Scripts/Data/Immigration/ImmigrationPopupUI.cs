@@ -117,11 +117,11 @@ public class ImmigrationPopupUI : MonoBehaviour
         int workers = FamilyRules.CountWorkers(in family);
         _rows.Add(("Gia đình:", $"{family.count} người · {workers} làm được việc"));
         _rows.Add(("Nguồn gốc:", ImmigrationRules.OriginLabel(head.originRegion)));
-        _rows.Add(("Wealth:", family.profileLevel >= FamilyRules.ProfileLevelExam
+        _rows.Add(("Tài sản:", family.profileLevel >= FamilyRules.ProfileLevelExam
             ? $"{FamilyRules.TotalWealth(in family)} ({FamilyRules.WealthClassLabel(FamilyRules.GetWealthClass(in family))})"
             : "<i>cần Khám sơ bộ</i>"));
         if (head.hungerMonths > 0)
-            _rows.Add(("Chờ ngoài tường:", $"<color=#E86A5A>{head.hungerMonths} tháng — đang đói</color>"));
+            _rows.Add(("Chờ ngoài tường:", $"<color=#E86A5A>{head.hungerMonths} tháng - đang đói</color>"));
         if ((FamilyRules.GetFamilyNotes(in family) & NoteFlags.MarketRumor) != 0)
         {
             GlobalSystemManager g = ResolveGlobal();
@@ -144,12 +144,12 @@ public class ImmigrationPopupUI : MonoBehaviour
         if (bodyText != null)
         {
             string text = suggested == RuleAction.ManualReview
-                ? "Duyệt tay: <color=#FFD77E>bạn quyết định cho cả nhà</color>"
+                ? "Duyệt thủ công: <color=#FFD77E>bạn quyết định cho cả nhà</color>"
                 : $"Gợi ý: <color=#FFD77E>{ImmigrationRules.ActionLabel(suggested)}</color> (cả nhà)";
             if (!string.IsNullOrEmpty(edictReason))
                 text += $"\n<size=14><i>Vì sao: {edictReason}</i></size>";
             if (EmergencyOrders.GateClosed)
-                text = $"<color=#E86A5A>Cổng đang đóng ({EmergencyOrders.State.gateClosedMonths} tháng) — chỉ có thể Từ chối</color>\n" + text;
+                text = $"<color=#E86A5A>Cổng đang đóng ({EmergencyOrders.State.gateClosedMonths} tháng) - chỉ có thể Từ chối</color>\n" + text;
             bodyText.text = text;
         }
 
@@ -177,12 +177,12 @@ public class ImmigrationPopupUI : MonoBehaviour
             return;
         var sb = new System.Text.StringBuilder(256);
         if (!EdictRules.EdictsUnlocked)
-            sb.Append("<b>Gate Clerk</b>: cần nghiên cứu Bộ luật");
+            sb.Append("<b>Kiểm soát viên Cổng</b>: cần nghiên cứu Bộ luật");
         else
         {
             int clerks = _manager.ActiveClerks;
-            sb.Append("<b>Gate Clerk</b>: ").Append(clerks > 0
-                ? $"{clerks} người — tự duyệt tối đa {clerks * ImmigrationManager.FamiliesPerClerk} gia đình/tháng theo sắc lệnh"
+            sb.Append("<b>Kiểm soát viên Cổng</b>: ").Append(clerks > 0
+                ? $"{clerks} người - tự duyệt tối đa {clerks * ImmigrationManager.FamiliesPerClerk} gia đình/tháng theo sắc lệnh"
                 : "<color=#E86A5A>chưa có ai rảnh việc để giao</color>");
         }
         if (_manager.RecentAutoDecisions.Count > 0)

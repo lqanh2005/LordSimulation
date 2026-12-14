@@ -50,8 +50,8 @@ public static class BuildingEffectRules
         for (int i = 0; i < count; i++)
         {
             ref BuildingData b = ref buildings[i];
-            if (!IsEffectActive(in b))
-                continue;
+            if (!IsEffectActive(in b) || !RoadNetwork.IsLinked(buildings, count, in b))
+                continue;   // Giếng chưa nối đường thì không cấp nước
 
             switch (b.buildingType)
             {

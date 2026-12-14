@@ -57,14 +57,14 @@ public class TutorialHints : MonoBehaviour
                        done = t => t.HasBuilding(b => b.buildingType == BuildingType.Farm && b.cropType != CropType.None) },
             new Step { text = "Gỗ để xây, than để sưởi mùa đông: bấm <b>2</b> (Sản xuất) xây Trại gỗ và Mỏ.",
                        done = t => t.HasBuilding(b => b.buildingType == BuildingType.LumberCamp || b.buildingType == BuildingType.Mine) },
-            new Step { text = "Bấm <b>T</b> mở Cây nghiên cứu. Nghiên cứu <b>Bộ luật</b> để ban hành Sắc lệnh, <b>Nhiệt kế</b> để đo thân nhiệt.",
+            new Step { text = "Bấm <b>T</b> mở Cây nghiên cứu. Nghiên cứu <b>Bộ luật</b> để ban hành Sắc lệnh, <b>Khám sơ bộ</b> để xem thêm hồ sơ người tị nạn.",
                        done = t => t._contain != null && t._contain.researchManager != null
                                    && t._contain.researchManager.CurrentResearch != ResearchID.None
                                    || t.ResearchDone() },
-            new Step { text = "Nghiên cứu xong <b>Bộ luật</b> thì bấm <b>E</b> đặt Sắc lệnh để gợi ý quyết định ở Cổng (tối đa 3 luật).",
+            new Step { text = "Nghiên cứu xong <b>Bộ luật</b> thì bấm <b>E</b> đặt Sắc lệnh để gợi ý quyết định ở Cổng (tối đa 3 sắc lệnh).",
                        done = t => t._contain != null && t._contain.edictManager != null && t._contain.edictManager.activeCount > 0
                                    || t.Month() >= 10 || t.Year() >= 2 },
-            new Step { text = "Mục tiêu: sống qua mùa đông đầu (tháng 10–12) với ≥20 dân. Tích trữ than & lương thực! (Space: dừng, Tab: tốc độ)",
+            new Step { text = "Mục tiêu: sống qua mùa đông đầu (tháng 10-12) với ≥20 dân. Tích trữ than & lương thực! (Space: dừng, Tab: tốc độ)",
                        done = t => t.Month() >= 10 || t.Year() >= 2 },
         };
 
