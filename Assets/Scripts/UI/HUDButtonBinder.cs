@@ -19,6 +19,9 @@ public class HUDButtonBinder : MonoBehaviour
     [SerializeField] private Button btnPause;      // nút bánh răng góc phải trên -> Cài đặt
     [SerializeField] private Button btnLetter;     // nút phong thư góc phải trên -> Hộp thư
 
+    /// <summary>Nút Cổng thành (tutorial khoét sáng).</summary>
+    public Button GateButton => btnGate;
+
     private void Awake()
     {
         if (btnGate != null)

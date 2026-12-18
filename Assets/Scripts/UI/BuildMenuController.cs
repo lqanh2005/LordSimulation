@@ -126,6 +126,40 @@ public class BuildMenuController : MonoBehaviour
     }
     public int CategoryCount => categories != null ? categories.Length : 0;
 
+    /// <summary>Nhóm đang mở (-1 = chưa mở).</summary>
+    public int OpenCategory => openCategory;
+
+    /// <summary>Chỉ số nhóm chứa loại công trình (-1 nếu không có). Tra theo danh sách loại, không theo nhãn.</summary>
+    public int FindCategoryOf(BuildingType type)
+    {
+        if (categories == null)
+            return -1;
+        for (int i = 0; i < categories.Length; i++)
+        {
+            BuildingType[] types = categories[i].types;
+            if (types != null && System.Array.IndexOf(types, type) >= 0)
+                return i;
+        }
+        return -1;
+    }
+
+    /// <summary>Nút nhóm trên thanh xây dựng (tutorial khoét sáng).</summary>
+    public RectTransform GetCategoryButton(int index)
+    {
+        if (categories == null || (uint)index >= (uint)categories.Length || categories[index].button == null)
+            return null;
+        return (RectTransform)categories[index].button.transform;
+    }
+
+    /// <summary>Thẻ công trình đang hiện của loại này (null nếu nhóm của nó chưa mở).</summary>
+    public RectTransform FindOption(BuildingType type)
+    {
+        for (int i = 0; i < activeOptions.Count; i++)
+            if (activeOptions[i] != null && activeOptions[i].gameObject.activeInHierarchy && activeOptions[i].Type == type)
+                return (RectTransform)activeOptions[i].transform;
+        return null;
+    }
+
     /// <summary>Tên nhóm như trên thanh xây dựng (chữ dưới nút, vd. "Dân cư"); không có thì dùng tên nội bộ.</summary>
     public string GetCategoryLabel(int index)
     {
