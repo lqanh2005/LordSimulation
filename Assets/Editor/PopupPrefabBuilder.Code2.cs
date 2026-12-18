@@ -298,38 +298,99 @@ public static partial class PopupPrefabBuilder
     }
 
     // ==========================================
-    // HƯỚNG DẪN (dải gợi ý dưới thanh tài nguyên)
+    // HƯỚNG DẪN (lớp phủ chỉ dẫn của tutorial ván mới, trên cả Cổng)
     // ==========================================
 
-    private static TutorialHints BuildTutorial()
+    /// <summary>Chỉ dựng lại lớp phủ tutorial, không đụng các popup khác.</summary>
+    [MenuItem("Tools/LordSimulation/Popups/Rebuild Tutorial Overlay")]
+    public static void RebuildTutorialOverlay()
     {
-        TutorialHints popup = NewPopup<TutorialHints>(OrderHint);
+        if (UISkin.Instance == null)
+            return;
+        EnsureFolder();
+        InTempScene(() => Save(BuildTutorialOverlay()));
+        AddressablesSetup.SetupPopupGroup();
+    }
 
-        GameObject go = new GameObject("Root", typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup));
-        go.layer = LayerMask.NameToLayer("UI");
-        RectTransform panel = (RectTransform)go.transform;
-        panel.SetParent(popup.transform, false);
-        panel.anchorMin = panel.anchorMax = new Vector2(0.5f, 1f);
-        panel.pivot = new Vector2(0.5f, 1f);
-        panel.anchoredPosition = new Vector2(0f, -130f);
-        panel.sizeDelta = new Vector2(900f, 54f);
-        RuntimeUIKit.StylePanel(go.GetComponent<Image>());
+    private static TutorialOverlay BuildTutorialOverlay()
+    {
+        TutorialOverlay popup = NewPopup<TutorialOverlay>(OrderTutorial);
 
-        HorizontalLayoutGroup row = go.GetComponent<HorizontalLayoutGroup>();
-        row.padding = new RectOffset(24, 12, 8, 8);
-        row.spacing = 10f;
+        // Root phủ cả màn, pivot giữa: toạ độ local của root = anchoredPosition của con (anchor giữa)
+        RectTransform root = UIWidgets.Rect(popup.transform, "Root");
+        UIWidgets.Stretch(root);
+
+        Color dim = new Color(0.05f, 0.06f, 0.04f, 0.62f);
+        Image Dim(string name)
+        {
+            RectTransform rt = UIWidgets.Rect(root, name);
+            UIWidgets.Center(rt, 10f, 10f);
+            Image image = UIWidgets.Image(rt, null, dim, true);
+            image.type = Image.Type.Simple;
+            return image;
+        }
+        Image top = Dim("Dim_Top"), bottom = Dim("Dim_Bottom"), left = Dim("Dim_Left"), right = Dim("Dim_Right");
+
+        // Viền lỗ: khung xanh sáng (boxGoldBright), giữa trong suốt nhờ fillCenter = false
+        RectTransform hole = UIWidgets.Rect(root, "HoleFrame");
+        UIWidgets.Center(hole, 100f, 40f);
+        Image holeImage = UIWidgets.Image(hole, Skin != null ? Skin.boxGoldBright : null, UISkin.Warning, false);
+        holeImage.fillCenter = false;
+
+        // Mũi tên chỉ xuống đích (chevron của skin, tô vàng)
+        RectTransform arrow = UIWidgets.Rect(root, "Arrow");
+        UIWidgets.Center(arrow, 56f, 56f);
+        Image arrowImage = arrow.gameObject.AddComponent<Image>();
+        arrowImage.sprite = Skin != null ? Skin.chevronDown : null;
+        arrowImage.color = UISkin.Warning;
+        arrowImage.preserveAspect = true;
+        arrowImage.raycastTarget = false;
+
+        // Khung chữ: rộng cố định, cao theo nội dung
+        RectTransform bubble = UIWidgets.Rect(root, "Bubble");
+        UIWidgets.Center(bubble, 540f, 200f);
+        Image bubbleBg = bubble.gameObject.AddComponent<Image>();
+        RuntimeUIKit.StylePanel(bubbleBg);
+        bubbleBg.raycastTarget = true;
+        VerticalLayoutGroup col = bubble.gameObject.AddComponent<VerticalLayoutGroup>();
+        col.padding = new RectOffset(28, 28, 22, 22);
+        col.spacing = 12f;
+        col.childControlWidth = col.childControlHeight = true;
+        col.childForceExpandWidth = true;
+        col.childForceExpandHeight = false;
+        ContentSizeFitter fit = bubble.gameObject.AddComponent<ContentSizeFitter>();
+        fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        TMPro.TextMeshProUGUI title = FlowText(bubble, "Txt_Title", "Hướng dẫn", 22f, UISkin.GoldBright, TMPro.TextAlignmentOptions.Left, true);
+        title.fontStyle = TMPro.FontStyles.Bold;
+        TMPro.TextMeshProUGUI body = FlowText(bubble, "Txt_Body", "", 18f, UISkin.Cream, TMPro.TextAlignmentOptions.TopLeft);
+
+        RectTransform buttons = UIWidgets.Rect(bubble, "Buttons");
+        HorizontalLayoutGroup row = buttons.gameObject.AddComponent<HorizontalLayoutGroup>();
+        row.spacing = 14f;
+        row.childAlignment = TextAnchor.MiddleRight;
         row.childControlWidth = row.childControlHeight = true;
-        row.childForceExpandWidth = false;
-        row.childForceExpandHeight = true;
+        row.childForceExpandWidth = row.childForceExpandHeight = false;
+        buttons.gameObject.AddComponent<LayoutElement>().preferredHeight = 48f;
 
-        TextMeshProUGUI label = RuntimeUIKit.CreateText(panel, "Text", 16f, FontStyles.Normal, TextAlignmentOptions.Left);
-        label.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-        Image skip = RuntimeUIKit.CreateButton(panel, "Skip", "Bỏ qua", Noop);
-        skip.gameObject.AddComponent<LayoutElement>().preferredWidth = 90f;
+        Button skip = IconButton(buttons, "Btn_Skip", "Bỏ qua hướng dẫn", null, SlabLight, false, 16f, out _, out _);
+        skip.gameObject.AddComponent<LayoutElement>().preferredWidth = 210f;
+        Button next = IconButton(buttons, "Btn_Next", "Tiếp", null, SlabGreen, true, 18f, out _, out TMPro.TextMeshProUGUI nextLabel);
+        next.gameObject.AddComponent<LayoutElement>().preferredWidth = 190f;
 
-        SetRootWindow(popup, go, panel);
-        SetRef(popup, "txtHint", label);
-        SetRef(popup, "btnSkip", skip.GetComponent<Button>());
+        SetRootWindow(popup, root.gameObject, bubble);
+        SetRef(popup, "dimTop", top);
+        SetRef(popup, "dimBottom", bottom);
+        SetRef(popup, "dimLeft", left);
+        SetRef(popup, "dimRight", right);
+        SetRef(popup, "holeFrame", hole);
+        SetRef(popup, "arrow", arrow);
+        SetRef(popup, "bubble", bubble);
+        SetRef(popup, "txtTitle", title);
+        SetRef(popup, "txtBody", body);
+        SetRef(popup, "btnNext", next);
+        SetRef(popup, "txtNext", nextLabel);
+        SetRef(popup, "btnSkip", skip);
         return popup;
     }
 

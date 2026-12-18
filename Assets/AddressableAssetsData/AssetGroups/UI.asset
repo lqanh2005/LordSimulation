@@ -39,6 +39,12 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
+  - m_GUID: 35480dd1187215648bce34a1447c3ca8
+    m_Address: Popup/TutorialOverlay
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 3c161892a8f5bc44c8c2b76d65ddff94
     m_Address: Popup/GameOverPopupController
     m_ReadOnly: 0

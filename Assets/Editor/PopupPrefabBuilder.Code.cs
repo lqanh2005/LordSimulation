@@ -32,7 +32,7 @@ public static partial class PopupPrefabBuilder
             Save(BuildBuildingInfo());
             Save(BuildResidentInfo());
             Save(BuildFarmCrop());
-            Save(BuildTutorial());
+            Save(BuildTutorialOverlay());
             Save(BuildImmigration());
             Save(BuildMail());
             Save(BuildLetter());

@@ -30,6 +30,7 @@ public static partial class PopupPrefabBuilder
     public const int OrderWindow = 100;
     public const int OrderGameOver = 150;
     public const int OrderGate = 200;
+    public const int OrderTutorial = 250;   // lớp phủ tutorial: trên Cổng, dưới hộp thoại xác nhận
     public const int OrderDialog = 500;
 
     [MenuItem("Tools/LordSimulation/Popups/Build All")]
