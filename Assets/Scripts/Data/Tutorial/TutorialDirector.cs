@@ -241,6 +241,13 @@ public class TutorialDirector : MonoBehaviour
         // Thẻ xây dựng hiện lại giá thật
         if (_menu != null && _menu.IsOpen)
             _menu.Open(_menu.OpenCategory);
+
+        // Lưu ngay: trong lúc hướng dẫn không lưu được, thoát game mà chưa lưu thì "Tiếp tục" mở bản lưu cũ
+        SaveLoadManager saveLoad = GameController.Instance != null && GameController.Instance.saveLoadManager != null
+            ? GameController.Instance.saveLoadManager
+            : FindFirstObjectByType<SaveLoadManager>();
+        if (saveLoad != null)
+            saveLoad.SaveGame();
     }
 
     private void OnDestroy()

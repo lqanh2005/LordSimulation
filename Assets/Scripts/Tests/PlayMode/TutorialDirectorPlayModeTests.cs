@@ -1,5 +1,6 @@
 #if UNITY_INCLUDE_TESTS && UNITY_EDITOR
 using System.Collections;
+using System.IO;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -180,6 +181,82 @@ public class PM_TutorialDirectorTests : GameSessionFixture
 
         yield return new WaitForSecondsRealtime(2f);
         Assert.Greater(Data.timeTickProgress, TutorialRules.FrozenMonthProgress, "Tháng chạy lại");
+    }
+
+    private SaveLoadManager CreateTempSave(out string dir, out GameObject go)
+    {
+        dir = Path.Combine(Application.temporaryCachePath, "TutorialFinishSave");
+        if (Directory.Exists(dir))
+            Directory.Delete(dir, true);
+        Directory.CreateDirectory(dir);
+        SaveLoadManager.DirectoryOverride = dir;
+        go = new GameObject("TestSaveLoad");
+        var sl = go.AddComponent<SaveLoadManager>();
+        sl.Init();
+        sl.SetActiveSlot(0);
+        return sl;
+    }
+
+    private static void DropTempSave(string dir, GameObject go)
+    {
+        SaveLoadManager.DirectoryOverride = null;
+        Object.Destroy(go);
+        if (Directory.Exists(dir))
+            Directory.Delete(dir, true);
+    }
+
+    [UnityTest]
+    public IEnumerator TD10_XongTutorial_TuLuu_TiepTucCoCongTrinh()
+    {
+        var sl = CreateTempSave(out string dir, out GameObject go);
+        try
+        {
+            yield return DriveToGateFamily();
+            Contain.immigrationManager.DenyCurrent();
+            yield return WaitStep(TutorialStepID.Hud);
+            for (int guard = 0; guard < 30 && Director.Current != TutorialStepID.Outro; guard++)
+            {
+                Director.Next();
+                yield return null;
+            }
+            Assert.IsFalse(sl.HasSaveFile(), "Chưa xong thì chưa lưu");
+            Director.Next();
+            yield return null;
+
+            Assert.IsTrue(sl.HasSaveFile(), "Xong hướng dẫn phải tự lưu để Tiếp tục mở đúng ván");
+            int buildings = Contain.buildingManager.activeCount;
+            Assert.Greater(buildings, 0);
+
+            // Giả lập "Tiếp tục": làm bẩn rồi nạp lại bản lưu
+            Data.treasuryGold = 1;
+            Assert.IsTrue(sl.LoadGame(), "Nạp được bản lưu sau tutorial");
+            yield return null;
+            Assert.AreEqual(buildings, Contain.buildingManager.activeCount, "Công trình xây trong tutorial còn nguyên");
+            Assert.AreEqual(5, CountAliveResidents());
+        }
+        finally
+        {
+            DropTempSave(dir, go);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator TD11_BoQua_CungTuLuu()
+    {
+        var sl = CreateTempSave(out string dir, out GameObject go);
+        try
+        {
+            yield return WaitStep(TutorialStepID.Intro);
+            Director.Next();
+            PlaceAnywhere(BuildingType.Tent);
+            Director.SkipImmediate();
+            yield return null;
+            Assert.IsTrue(sl.HasSaveFile(), "Bỏ qua hướng dẫn cũng lưu ván");
+        }
+        finally
+        {
+            DropTempSave(dir, go);
+        }
     }
 
     [UnityTest]
