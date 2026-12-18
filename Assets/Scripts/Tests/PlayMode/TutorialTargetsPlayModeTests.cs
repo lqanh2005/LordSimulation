@@ -66,6 +66,23 @@ public class PM_TutorialTargetsTests : GameSessionFixture
     }
 
     [UnityTest]
+    public IEnumerator TT05_RevealOption_TheLuaTraiNamTrongKhungNhin()
+    {
+        var menu = Object.FindFirstObjectByType<BuildMenuController>(FindObjectsInactive.Include);
+        menu.Open(menu.FindCategoryOf(BuildingType.Campfire));
+        yield return null;
+        menu.RevealOption(BuildingType.Campfire);
+        yield return null;
+        yield return null;
+
+        Rect card = TutorialTargets.ScreenRect(menu.FindOption(BuildingType.Campfire));
+        Rect view = TutorialTargets.ScreenRect(menu.OptionsViewport);
+        Assert.GreaterOrEqual(card.xMin, view.xMin - 1f, "Thẻ không bị cắt bên trái");
+        Assert.LessOrEqual(card.xMax, view.xMax + 1f, "Thẻ không bị cắt bên phải");
+        menu.Close();
+    }
+
+    [UnityTest]
     public IEnumerator TT03_GateHudButton_KhacNull()
     {
         yield return null;

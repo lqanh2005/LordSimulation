@@ -279,6 +279,13 @@ public class SaveLoadManager : MonoBehaviour
 
     public bool LoadGame()
     {
+        // Tutorial ván mới: nạp đè lên ván đang hướng dẫn sẽ giữ tháng đóng băng / xây miễn phí -> không cho tải
+        if (TutorialState.Active)
+        {
+            NotificationFeed.Show("Hoàn thành hoặc bỏ qua hướng dẫn trước khi tải bản lưu", NoticeLevel.Warning, "tutorial-load");
+            return false;
+        }
+
         if (string.IsNullOrEmpty(_saveFilePath))
         {
             Debug.LogError("[SaveLoadManager] Chưa Init() — không thể nạp.");

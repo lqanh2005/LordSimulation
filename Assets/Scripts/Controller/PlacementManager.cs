@@ -329,7 +329,8 @@ public class PlacementManager : MonoBehaviour
 
         Vector2Int footprint = config.Footprint;
         Vector2Int origin = GetOriginUnderMouse(footprint);
-        bool canPlace = CheckAreaAvailable(origin, footprint) && CanAfford(config, out _, out _)
+        bool canPlace = CheckAreaAvailable(origin, footprint) && !IsTutorialGateEntry(origin, footprint, config.type)
+                        && CanAfford(config, out _, out _)
                         && !IsUniqueLimitReached(config.type) && IsResearched(config.type);
 
         UpdateGhost(config, origin, canPlace);
@@ -717,7 +718,7 @@ public class PlacementManager : MonoBehaviour
         }
 
         Vector2Int footprint = config.Footprint;
-        if (!CheckAreaAvailable(origin, footprint))
+        if (!CheckAreaAvailable(origin, footprint) || IsTutorialGateEntry(origin, footprint, config.type))
         {
             PostPlaceFailed(config.type, BuildingPlaceFailReason.Blocked, 0, 0);
             return false;
@@ -754,6 +755,10 @@ public class PlacementManager : MonoBehaviour
         }
         return true;
     }
+
+    /// <summary>Tutorial: ô kề Cổng để dành cho Đường (bước 2 kéo đường bắt đầu từ đó).</summary>
+    private bool IsTutorialGateEntry(Vector2Int origin, Vector2Int footprint, BuildingType type) =>
+        TutorialState.Active && grid != null && TutorialRules.BlocksGateEntry(grid.GateCell, origin, footprint, type);
 
     private void SpendResources(BuildingConfig config)
     {

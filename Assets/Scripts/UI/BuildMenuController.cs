@@ -151,6 +151,39 @@ public class BuildMenuController : MonoBehaviour
         return (RectTransform)categories[index].button.transform;
     }
 
+    public RectTransform OptionsViewport => optionsScroll != null && optionsScroll.viewport != null ? optionsScroll.viewport : optionsPanel;
+
+    /// <summary>Cuộn ngang để thẻ của loại này nằm trọn trong khung nhìn (tutorial chỉ vào thẻ bị khuất).</summary>
+    public void RevealOption(BuildingType type)
+    {
+        RectTransform card = FindOption(type);
+        RectTransform viewport = OptionsViewport;
+        if (card == null || viewport == null || optionsContent == null)
+            return;
+
+        Canvas.ForceUpdateCanvases();
+        Vector3[] corners = new Vector3[4];
+        card.GetWorldCorners(corners);
+        float cardMin = viewport.InverseTransformPoint(corners[0]).x;
+        float cardMax = viewport.InverseTransformPoint(corners[2]).x;
+        Rect view = viewport.rect;
+        const float margin = 8f;
+
+        float shift = 0f;
+        if (cardMax > view.xMax - margin)
+            shift = cardMax - (view.xMax - margin);
+        else if (cardMin < view.xMin + margin)
+            shift = cardMin - (view.xMin + margin);
+        if (Mathf.Approximately(shift, 0f))
+            return;
+
+        if (optionsScroll != null)
+            optionsScroll.StopMovement();
+        Vector2 pos = optionsContent.anchoredPosition;
+        pos.x -= shift;
+        optionsContent.anchoredPosition = pos;
+    }
+
     /// <summary>Thẻ công trình đang hiện của loại này (null nếu nhóm của nó chưa mở).</summary>
     public RectTransform FindOption(BuildingType type)
     {

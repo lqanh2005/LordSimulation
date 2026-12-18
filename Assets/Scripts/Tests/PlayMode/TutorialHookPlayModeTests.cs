@@ -103,6 +103,49 @@ public class PM_TutorialHookTests : GameSessionFixture
     }
 
     [UnityTest]
+    public IEnumerator TH07_Active_ChanTaiBanLuu()
+    {
+        string dir = Path.Combine(Application.temporaryCachePath, "TutorialLoadTest");
+        Directory.CreateDirectory(dir);
+        SaveLoadManager.DirectoryOverride = dir;
+        var go = new GameObject("TestSaveLoad");
+        try
+        {
+            var sl = go.AddComponent<SaveLoadManager>();
+            sl.Init();
+            sl.SetActiveSlot(0);
+            Data.treasuryGold = 111;
+            sl.SaveGame();
+            yield return null;
+            Assert.IsTrue(sl.HasSaveFile());
+
+            TutorialState.Active = true;
+            Data.treasuryGold = 999;
+            Assert.IsFalse(sl.LoadGame(), "Đang tutorial thì không tải bản lưu");
+            yield return null;
+            Assert.AreEqual(999, Data.treasuryGold, "Ván đang chơi giữ nguyên");
+        }
+        finally
+        {
+            SaveLoadManager.DirectoryOverride = null;
+            Object.Destroy(go);
+            if (Directory.Exists(dir))
+                Directory.Delete(dir, true);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator TH08_Active_KhongDatLeuLenOKeCong()
+    {
+        TutorialState.Active = TutorialState.FreeBuild = true;
+        GridController grid = Object.FindFirstObjectByType<GridController>();
+        var entry = new Vector2Int(grid.GateCell.x, grid.GateCell.y + 1);
+        yield return null;
+        Assert.IsFalse(Placement.PlaceAt(entry, BuildingType.Tent), "Ô sát Cổng để dành cho Đường");
+        Assert.IsTrue(Placement.PlaceAt(entry, BuildingType.Road), "Đường thì đặt được");
+    }
+
+    [UnityTest]
     public IEnumerator TH05_MenuTamDung_KhongKetDung()
     {
         TutorialState.Active = TutorialState.FreezeMonth = true;

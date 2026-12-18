@@ -335,6 +335,7 @@ public class TutorialDirector : MonoBehaviour
         int group = _menu != null ? _menu.FindCategoryOf(type) : -1;
         if (_menu != null && group >= 0 && _menu.OpenCategory == group)
         {
+            _menu.RevealOption(type);   // thẻ có thể nằm ngoài khung cuộn (vd. Lửa trại là thẻ thứ 7 của Hạ tầng)
             Show($"{Current}-pick", title, TutorialSteps.PickOption(name), TutorialOverlayMode.UiOnly,
                 () => Rect(_menu.FindOption(type)), false);
             return;

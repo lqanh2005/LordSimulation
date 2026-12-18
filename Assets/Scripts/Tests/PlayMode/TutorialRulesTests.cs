@@ -55,6 +55,16 @@ public class TutorialRulesTests
     }
 
     [Test]
+    public void BlocksGateEntry_LeuTrenOKeCong_True()
+    {
+        var gate = new Vector2Int(16, -1);
+        Assert.IsTrue(TutorialRules.BlocksGateEntry(gate, new Vector2Int(16, 0), Vector2Int.one, BuildingType.Tent));
+        Assert.IsTrue(TutorialRules.BlocksGateEntry(gate, new Vector2Int(14, 0), new Vector2Int(3, 3), BuildingType.Farm), "Footprint lớn phủ ô kề Cổng");
+        Assert.IsFalse(TutorialRules.BlocksGateEntry(gate, new Vector2Int(16, 0), Vector2Int.one, BuildingType.Road), "Đường thì được");
+        Assert.IsFalse(TutorialRules.BlocksGateEntry(gate, new Vector2Int(17, 0), Vector2Int.one, BuildingType.Tent), "Ô bên cạnh thì được");
+    }
+
+    [Test]
     public void Clear_TatHetCo()
     {
         TutorialState.Active = TutorialState.FreezeMonth = TutorialState.FreeBuild = TutorialState.ForceNextRun = true;

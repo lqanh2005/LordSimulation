@@ -50,6 +50,20 @@ public static class TutorialRules
         return false;
     }
 
+    /// <summary>
+    /// Công trình (không phải Đường) phủ lên ô kề Cổng -> chặn mất chỗ bắt đầu Đường của bước 2, tutorial không cho đặt.
+    /// </summary>
+    public static bool BlocksGateEntry(Vector2Int gateCell, Vector2Int origin, Vector2Int size, BuildingType type)
+    {
+        if (type == BuildingType.Road)
+            return false;
+        var footprint = new RectInt(origin.x, origin.y, size.x, size.y);
+        for (int i = 0; i < Dirs.Length; i++)
+            if (footprint.Contains(gateCell + Dirs[i]))
+                return true;
+        return false;
+    }
+
     /// <summary>Ô của mọi công trình Đường đang tồn tại.</summary>
     public static HashSet<Vector2Int> CollectRoadCells(BuildingManager buildings)
     {
