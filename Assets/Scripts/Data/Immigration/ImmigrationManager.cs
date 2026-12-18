@@ -437,6 +437,47 @@ public class ImmigrationManager : MonoBehaviour
         return added;
     }
 
+    /// <summary>
+    /// Tutorial bước 6: đúng một gia đình <paramref name="size"/> người, khoẻ mạnh, không ghi chú sức khoẻ,
+    /// kèm thư + thông báo như đợt di cư thật. Trả số người được thêm.
+    /// </summary>
+    public int EnqueueTutorialFamily(int size)
+    {
+        if (globalSystemManager == null)
+            ResolveDependencies();
+        EntryTaxLevel tax = globalSystemManager != null
+            ? globalSystemManager.GetGlobalDataRef().entryTaxLevel
+            : StabilityRules.DefaultEntryTax;
+
+        int nextId = NextApplicantId();
+        _familyBuffer.Clear();
+        FamilyRules.CreateFamily(_familyBuffer, ref nextId, Mathf.Max(1, size), tax, false);
+
+        int added = 0;
+        for (int i = 0; i < _familyBuffer.Count && waitingCount < MAX_WAITING; i++)
+        {
+            ResidentData m = _familyBuffer[i];
+            m.healthStatus = HealthStatus.Healthy;
+            m.diseaseType = DiseaseType.None;
+            m.IncubationMonths = 0;
+            m.recoveryMonths = 0;
+            m.symptoms = SymptomFlags.None;
+            m.bodyTemperature = ResidentDiseaseRules.NormalBodyTemperature;
+            m.rolledNotes &= (byte)~(FamilyRules.HealthNotes | NoteFlags.PlagueRoute);
+            waitingApplicants[waitingCount++] = m;
+            added++;
+        }
+        if (added <= 0)
+            return 0;
+
+        InspectIndex = FamilyStart(Mathf.Clamp(InspectIndex, 0, waitingCount - 1));
+        NotifyQueueChanged();
+        MailPoster.PostWave(added, false);
+        NotificationFeed.Show($"Đợt di cư tới Cổng: {added} người đang chờ ngoài tường",
+            NoticeLevel.Info, "wave", UIActions.OpenGate);
+        return added;
+    }
+
     public void SetSuppressArrivals(bool suppress)
     {
         _suppressArrivals = suppress;

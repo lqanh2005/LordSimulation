@@ -101,6 +101,9 @@ public class GamePlayController : Singleton<GamePlayController>
             ChangeState(GamePlayStateID.Playing);
     }
 
+    /// <summary>Ván này bắt đầu bằng tutorial (TutorialDirector đọc để dẫn bước).</summary>
+    public bool TutorialStarted { get; private set; }
+
     public bool InitializeSession()
     {
         if (playerContain == null)
@@ -130,7 +133,18 @@ public class GamePlayController : Singleton<GamePlayController>
             isNewGame = true;
         }
 
-        if (isNewGame)
+        // Tutorial ván mới: dân khởi đầu chưa sinh (bước 2 mới đi từ Cổng vào), tháng đứng ở 9h sáng
+        bool forceTutorial = TutorialState.ForceNextRun;
+        TutorialState.ForceNextRun = false;
+        TutorialStarted = isNewGame && TutorialRules.ShouldRun(
+            mode, PlayerPrefs.GetInt(TutorialRules.PrefDone, 0) == 1, forceTutorial);
+
+        if (TutorialStarted)
+        {
+            TutorialState.Active = TutorialState.FreezeMonth = TutorialState.FreeBuild = true;
+            playerContain.globalSystemManager.GetGlobalDataRef().timeTickProgress = TutorialRules.FrozenMonthProgress;
+        }
+        else if (isNewGame)
             playerContain.residentManager.SpawnStartingResidents();
 
         return true;

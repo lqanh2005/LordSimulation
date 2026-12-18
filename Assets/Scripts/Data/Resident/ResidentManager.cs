@@ -475,10 +475,27 @@ public class ResidentManager : MonoBehaviour
     }
 
     // Gọi một lần khi bắt đầu New Game (không gọi khi load save)
-    public void SpawnStartingResidents()
+    public void SpawnStartingResidents() => SpawnStartingResidents(null);
+
+    // Vị trí xuất hiện ép cho hình cư dân mới sinh (tutorial: dân đầu tiên đi từ Cổng vào); null = đích lịch sinh hoạt
+    private Vector3? _spawnAtOverride;
+
+    /// <summary>
+    /// Sinh dân khởi đầu. <paramref name="arriveCell"/> khác null: hình cư dân xuất hiện ở ô đó (vd. Cổng)
+    /// rồi tự đi về nhà theo lịch sinh hoạt.
+    /// </summary>
+    public void SpawnStartingResidents(Vector2Int? arriveCell)
     {
         if (startingResidentCount <= 0)
             return;
+
+        if (arriveCell.HasValue)
+        {
+            if (gridController == null)
+                gridController = FindFirstObjectByType<GridController>();
+            if (gridController != null)
+                _spawnAtOverride = gridController.GridToWorld(arriveCell.Value.x, arriveCell.Value.y);
+        }
 
         int nextId = PeekMaxResidentId() + 1;
         // GDD v0.3: tuổi nén, Adult = 3–14 năm trong game
@@ -509,6 +526,7 @@ public class ResidentManager : MonoBehaviour
             globalSystemManager.GetGlobalDataRef().totalPopulation += added;
 
         NotifyPopulationChanged();
+        _spawnAtOverride = null;
     }
 
     public int PeekMaxResidentId()
@@ -1056,7 +1074,7 @@ public class ResidentManager : MonoBehaviour
             return false;
 
         _goalHour = CurrentHour();
-        Vector3 worldPosition = ResolveCommuteGoal(in resident).world;
+        Vector3 worldPosition = _spawnAtOverride ?? ResolveCommuteGoal(in resident).world;
         ResidentBase view = SimplePool2.Spawn(residentPrefab, worldPosition, Quaternion.identity);
 
         if (visualRoot != null)

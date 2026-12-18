@@ -21,9 +21,13 @@ public abstract class GameSessionFixture
     protected ref GlobalSystemData Data => ref GlobalSystem.GetGlobalDataRef();
     protected PlacementManager Placement { get; private set; }
 
+    /// <summary>Chạy trước khi nạp scene (vd. bật TutorialState.ForceNextRun).</summary>
+    protected virtual void BeforeLoad() { }
+
     [UnitySetUp]
     public IEnumerator LoadGameScene()
     {
+        BeforeLoad();
         // Instance của test trước còn sống thêm 1 frame sau LoadScene -> phải chờ instance MỚI
         GamePlayController previous = GamePlayController.Instance;
         SceneManager.LoadScene(SceneName, LoadSceneMode.Single);
