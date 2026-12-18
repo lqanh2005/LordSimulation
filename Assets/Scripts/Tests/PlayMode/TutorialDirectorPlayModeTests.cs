@@ -1,0 +1,190 @@
+#if UNITY_INCLUDE_TESTS && UNITY_EDITOR
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+// ===== Tutorial: máy chuyển bước 8 bước (TutorialDirector) =====
+public class PM_TutorialDirectorTests : GameSessionFixture
+{
+    protected override void BeforeLoad() => TutorialState.ForceNextRun = true;
+
+    [TearDown]
+    public void Cleanup()
+    {
+        PlayerPrefs.DeleteKey(TutorialRules.PrefDone);
+        TutorialState.Clear();
+    }
+
+    private TutorialDirector Director => Object.FindFirstObjectByType<TutorialDirector>();
+    private GridController Grid => Object.FindFirstObjectByType<GridController>();
+
+    private IEnumerator WaitStep(TutorialStepID step, float seconds = 3f)
+    {
+        float until = Time.realtimeSinceStartup + seconds;
+        while ((Director == null || !Director.Running || Director.Current != step) && Time.realtimeSinceStartup < until)
+            yield return null;
+        Assert.IsNotNull(Director, "Không có TutorialDirector");
+        Assert.AreEqual(step, Director.Current, $"Chưa tới bước {step}");
+    }
+
+    private IEnumerator WaitPastStep(TutorialStepID step, float seconds = 3f)
+    {
+        float until = Time.realtimeSinceStartup + seconds;
+        while (Director.Current <= step && Time.realtimeSinceStartup < until)
+            yield return null;
+        Assert.Greater(Director.Current, step, $"Chưa qua bước {step}");
+    }
+
+    /// <summary>Đường dọc từ ô kề Cổng lên trên + Lều hai bên đường. Trả số Lều đặt được.</summary>
+    private int BuildRoadAndTents(int tents)
+    {
+        Vector2Int gate = Grid.GateCell;
+        int placed = 0;
+        for (int y = 0; y < 6; y++)
+        {
+            var road = new Vector2Int(gate.x, y);
+            if (Placement.CheckAreaAvailable(road, 1))
+                Placement.PlaceAt(road, BuildingType.Road);
+            foreach (int dx in new[] { 1, -1 })
+            {
+                var cell = new Vector2Int(gate.x + dx, y);
+                if (placed < tents && Placement.CheckAreaAvailable(cell, 1) && Placement.PlaceAt(cell, BuildingType.Tent))
+                    placed++;
+            }
+            if (placed >= tents)
+                break;
+        }
+        return placed;
+    }
+
+    private IEnumerator DriveToGateFamily()
+    {
+        yield return WaitStep(TutorialStepID.Intro);
+        Director.Next();
+        Assert.AreEqual(2, BuildRoadAndTents(2), "Không đặt được 2 Lều cạnh đường từ Cổng");
+        yield return WaitPastStep(TutorialStepID.Arrival, 12f);
+        PlaceAnywhere(BuildingType.Campfire);
+        PlaceAnywhere(BuildingType.Farm);
+        PlaceAnywhere(BuildingType.LumberCamp);
+        PlaceAnywhere(BuildingType.Mine);
+        yield return WaitStep(TutorialStepID.GateFamily);
+    }
+
+    [UnityTest]
+    public IEnumerator TD01_BatDau_OIntro()
+    {
+        yield return WaitStep(TutorialStepID.Intro);
+        Director.Next();
+        Assert.AreEqual(TutorialStepID.Tents, Director.Current);
+    }
+
+    [UnityTest]
+    public IEnumerator TD02_HaiLeu_SangGateRoad()
+    {
+        yield return WaitStep(TutorialStepID.Intro);
+        Director.Next();
+        PlaceAnywhere(BuildingType.Tent);
+        yield return new WaitForSecondsRealtime(0.5f);
+        Assert.AreEqual(TutorialStepID.Tents, Director.Current, "Một Lều chưa đủ");
+        PlaceAnywhere(BuildingType.Tent);
+        yield return WaitStep(TutorialStepID.GateRoad);
+    }
+
+    [UnityTest]
+    public IEnumerator TD03_DuongNoiCong_SinhDan()
+    {
+        yield return WaitStep(TutorialStepID.Intro);
+        Director.Next();
+        Assert.AreEqual(2, BuildRoadAndTents(2));
+        yield return WaitPastStep(TutorialStepID.GateRoad);
+        Assert.AreEqual(5, CountAliveResidents(), "Dân khởi đầu đã vào");
+        Assert.AreEqual(5, Data.totalPopulation);
+    }
+
+    [UnityTest]
+    public IEnumerator TD04_PhaLeu_KhongQuayLai()
+    {
+        yield return WaitStep(TutorialStepID.Intro);
+        Director.Next();
+        BuildRoadAndTents(2);
+        yield return WaitPastStep(TutorialStepID.GateRoad);
+        TutorialStepID reached = Director.Current;
+
+        ushort tent = 0;
+        var bm = Contain.buildingManager;
+        for (int i = 0; i < bm.activeCount; i++)
+            if (bm.GetBuildingRef(i).buildingType == BuildingType.Tent) { tent = bm.GetBuildingRef(i).buildingID; break; }
+        Assert.IsTrue(Placement.DemolishBuilding(tent));
+        yield return new WaitForSecondsRealtime(0.6f);
+
+        Assert.GreaterOrEqual(Director.Current, reached, "Không lùi bước");
+        Assert.AreEqual(5, CountAliveResidents(), "Dân vẫn còn");
+    }
+
+    [UnityTest]
+    public IEnumerator TD05_XayTruoc_TuQua()
+    {
+        yield return WaitStep(TutorialStepID.Intro);
+        Director.Next();
+        PlaceAnywhere(BuildingType.Campfire);
+        PlaceAnywhere(BuildingType.Farm);
+        BuildRoadAndTents(2);
+        yield return WaitPastStep(TutorialStepID.Arrival, 12f);
+        yield return WaitStep(TutorialStepID.LumberCamp, 1f);
+    }
+
+    [UnityTest]
+    public IEnumerator TD06_TuChoiGiaDinh_BoQua6i()
+    {
+        yield return DriveToGateFamily();
+        Assert.Greater(Contain.immigrationManager.waitingCount, 0, "Có gia đình chờ");
+        Contain.immigrationManager.DenyCurrent();
+        yield return WaitStep(TutorialStepID.Hud);
+    }
+
+    [UnityTest]
+    public IEnumerator TD07_ChoVao_Sang6i()
+    {
+        yield return DriveToGateFamily();
+        Contain.immigrationManager.AcceptCurrent();
+        yield return WaitStep(TutorialStepID.HouseFamily);
+        PlaceAnywhere(BuildingType.Tent);
+        yield return WaitStep(TutorialStepID.Hud, 5f);
+    }
+
+    [UnityTest]
+    public IEnumerator TD08_BoQua_KhoiPhucVan()
+    {
+        yield return WaitStep(TutorialStepID.Intro);
+        Director.Next();
+        Director.SkipImmediate();
+        yield return null;
+
+        Assert.AreEqual(TutorialStepID.Done, Director.Current);
+        Assert.AreEqual(5, CountAliveResidents(), "Bỏ qua thì dân khởi đầu vẫn có");
+        Assert.IsFalse(TutorialState.Active || TutorialState.FreezeMonth || TutorialState.FreeBuild);
+        Assert.AreEqual(1, PlayerPrefs.GetInt(TutorialRules.PrefDone, 0));
+
+        yield return new WaitForSecondsRealtime(2f);
+        Assert.Greater(Data.timeTickProgress, TutorialRules.FrozenMonthProgress, "Tháng chạy lại");
+    }
+
+    [UnityTest]
+    public IEnumerator TD09_HetTutorial_ThangChay()
+    {
+        yield return DriveToGateFamily();
+        Contain.immigrationManager.DenyCurrent();
+        yield return WaitStep(TutorialStepID.Hud);
+        for (int guard = 0; guard < 30 && Director.Current == TutorialStepID.Hud; guard++)
+        {
+            Director.Next();
+            yield return null;
+        }
+        Assert.AreEqual(TutorialStepID.Outro, Director.Current);
+        Director.Next();
+        Assert.AreEqual(TutorialStepID.Done, Director.Current);
+        Assert.IsFalse(TutorialState.FreezeMonth);
+    }
+}
+#endif

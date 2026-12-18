@@ -27,6 +27,12 @@ public class PlayerContain : MonoBehaviour
             emergency = gameObject.AddComponent<EmergencyManager>();
         emergency.Init(this);
 
+        // Tutorial ván mới (tự chạy khi GamePlayController.TutorialStarted)
+        TutorialDirector tutorial = GetComponentInChildren<TutorialDirector>(true);
+        if (tutorial == null)
+            tutorial = gameObject.AddComponent<TutorialDirector>();
+        tutorial.Init(this);
+
         if (merchantManager == null)
             merchantManager = GetComponentInChildren<MerchantManager>(true);
         if (merchantManager == null)

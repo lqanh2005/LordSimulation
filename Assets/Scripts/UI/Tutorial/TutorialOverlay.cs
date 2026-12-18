@@ -164,6 +164,9 @@ public class TutorialOverlay : BasePopup
     {
         Vector2 size = bubble.rect.size;
         Vector2 center = area.center;
+        // Chế độ bản đồ không có đích: khung ở trên giữa, không che chỗ đặt công trình
+        if (!hole.HasValue && _mode == TutorialOverlayMode.Map)
+            center = new Vector2(area.center.x, area.yMax - 150f - size.y * 0.5f);
         if (hole.HasValue)
         {
             Rect h = hole.Value;
