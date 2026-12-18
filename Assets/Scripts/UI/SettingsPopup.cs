@@ -212,7 +212,10 @@ public class SettingsPopup : BasePopup
 
     private void ReplayTutorial()
     {
-        TutorialHints.Restart();
+        // Tutorial chỉ chạy ở ván mới (cần đứng ở tháng 1, chưa có dân) -> bật lại cho ván mới kế tiếp
+        PlayerPrefs.SetInt(TutorialRules.PrefDone, 0);
+        PlayerPrefs.Save();
+        NotificationFeed.Show("Hướng dẫn sẽ chạy ở ván mới", NoticeLevel.Info, "tutorial-replay");
         Hide();
     }
 

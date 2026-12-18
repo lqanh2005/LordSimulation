@@ -21,12 +21,6 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
-  - m_GUID: 1c54dbbe60fe59243a36c7b882b8c303
-    m_Address: Popup/TutorialHints
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-    m_FolderGuid: 
   - m_GUID: 267a1baf45ff2a446bf5ec7a0cd05082
     m_Address: Popup/TreasuryWindow
     m_ReadOnly: 0

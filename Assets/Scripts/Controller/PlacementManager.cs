@@ -112,7 +112,7 @@ public class PlacementManager : MonoBehaviour
         PopupManager.Preload<ResearchTreePopupController>();
         NotificationFeed.EnsureInstance(this);
         MailPoster.EnsureInstance();
-        PopupManager.Preload<TutorialHints>();
+        PopupManager.Preload<TutorialOverlay>();
         DayNightOverlay.EnsureInstance();   // Ánh sáng sáng–tối (1 tháng = 1 vòng ngày–đêm)
         WinterEffects.EnsureInstance();     // Tuyết phủ đất + tuyết rơi mùa đông (art Drive "map mùa đông")
         GameHotkeys.EnsureInstance(this);   // tạo sau cùng để tìm thấy các popup ở trên
