@@ -88,6 +88,7 @@ public class PM_EmergencyTests : GameSessionFixture
     [UnityTest]
     public IEnumerator EM07_DotGo_ThayThan()
     {
+        yield return HouseEveryone();   // đốt gỗ thay than là sưởi trong nhà
         EmergencyOrders.Choose(EmergencyOrder.BurnWood);
         Data.currentMonth = 10;   // sang tháng 11: mùa đông
         Data.stockFood = 5000;

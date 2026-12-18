@@ -21,6 +21,7 @@ public static class MarketSystem
         ResourceType.Coal => 3f,
         ResourceType.Medicine => 8f,
         ResourceType.Iron => 4f,
+        ResourceType.Herb => 3f,
         _ => 1f
     };
 
@@ -55,6 +56,7 @@ public static class MarketSystem
         ResourceType.Coal => d.stockCoal,
         ResourceType.Medicine => d.stockMedicine,
         ResourceType.Iron => d.stockIron,
+        ResourceType.Herb => d.stockHerb,
         _ => 0
     };
 
@@ -205,7 +207,7 @@ public static class MarketSystem
         float price = GetPrice(type, in d);
         float baseP = GetBasePrice(type);
         float pct = (price / baseP - 1f) * 100f;
-        string trend = Mathf.Abs(pct) < 1f ? "" : pct > 0f ? $" <color=#E86A5A>▲{pct:0}%</color>" : $" <color=#5CCB6A>▼{-pct:0}%</color>";
+        string trend = Mathf.Abs(pct) < 1f ? "" : pct > 0f ? $" <color=#B8432C>▲{pct:0}%</color>" : $" <color=#2F7A3E>▼{-pct:0}%</color>";
         return $"{MerchantManager.GetResourceName(type)} {price:0.0}{trend}";
     }
 }

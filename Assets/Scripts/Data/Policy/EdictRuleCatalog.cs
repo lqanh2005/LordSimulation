@@ -280,7 +280,7 @@ public static class EdictRuleCatalog
             BuildingType.Farm => "nông nghiệp",
             BuildingType.Mine => "khai mỏ",
             BuildingType.Clinic => "y tế",
-            BuildingType.Furnace => "lò bào chế",
+            BuildingType.Furnace => "lò sưởi",
             BuildingType.School => "giáo dục",
             BuildingType.GuardPost => "trạm gác",
             BuildingType.LumberCamp => "khai thác gỗ",
@@ -298,6 +298,7 @@ public static class EdictRuleCatalog
             ResourceType.Iron => "sắt",
             ResourceType.Coal => "than",
             ResourceType.Medicine => "thuốc men",
+            ResourceType.Herb => "thảo dược",
             ResourceType.Machinery => "máy móc",
             _ => type.ToString()
         };

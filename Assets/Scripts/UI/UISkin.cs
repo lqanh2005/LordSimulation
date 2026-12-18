@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Bộ skin chung theo mockup trong Assets/UI (nền tối, viền vàng, chữ kem).
+/// Bộ skin chung theo mockup UI V2 trong Assets/UI/V2 (nền kem, viền xanh xám, điểm nhấn xanh lá, chữ nâu).
 /// Asset nằm ở Assets/Addressables/UI/UISkin.asset (address GameAssets.UISkinKey), nạp ở màn Loading.
 /// Tạo / cập nhật asset bằng menu Tools/LordSimulation/UI Skin/Create Or Update Skin Asset.
 /// </summary>
@@ -11,23 +11,30 @@ using UnityEngine.UI;
 public class UISkin : ScriptableObject
 {
     // ---------- Màu ----------
-    public static readonly Color Gold = new Color32(0xB3, 0x8B, 0x4D, 0xFF);
-    public static readonly Color GoldBright = new Color32(0xFF, 0xD7, 0x7E, 0xFF);
-    public static readonly Color GoldFill = new Color32(0x8D, 0x61, 0x00, 0xFF);
-    public static readonly Color Dark = new Color32(0x22, 0x22, 0x22, 0xFF);
-    public static readonly Color DarkHud = new Color32(0x28, 0x26, 0x25, 0xF2);
-    public static readonly Color Cream = new Color32(0xF3, 0xE6, 0xBC, 0xFF);
-    public static readonly Color Tan = new Color32(0xD6, 0xBD, 0x8B, 0xFF);
-    public static readonly Color Muted = new Color32(0x8A, 0x84, 0x74, 0xFF);
-    public static readonly Color Positive = new Color32(0x3F, 0xC1, 0x4F, 0xFF);
-    public static readonly Color Negative = new Color32(0xE0, 0x4B, 0x4B, 0xFF);
-    public static readonly Color Overlay = new Color(0f, 0f, 0f, 0.55f);
+    // UI V2 (Drive "UI mới sửa", 17/12/2026): nền kem sáng, viền xanh xám, điểm nhấn xanh lá, chữ nâu đậm.
+    // Giữ tên cũ theo VAI TRÒ để không phải sửa chỗ gọi: Gold = viền / gạch phân cách, GoldBright = điểm nhấn
+    // (tiêu đề, mục đang chọn, thanh trượt), Cream = chữ chính, Tan = chữ phụ, Dark/DarkHud = nền.
+    public static readonly Color Gold = new Color32(0x7D, 0x8C, 0x75, 0xFF);
+    public static readonly Color GoldBright = new Color32(0x43, 0x8C, 0x50, 0xFF);
+    public static readonly Color GoldFill = new Color32(0x43, 0x8C, 0x50, 0xFF);
+    public static readonly Color Dark = new Color32(0xF2, 0xF0, 0xE8, 0xFF);
+    public static readonly Color DarkHud = new Color32(0xED, 0xF0, 0xE3, 0xF5);
+    public static readonly Color Cream = new Color32(0x33, 0x21, 0x11, 0xFF);   // màu chữ chính (17/12/2026: #332111)
+    public static readonly Color Tan = new Color32(0x6B, 0x5E, 0x52, 0xFF);
+    public static readonly Color Muted = new Color32(0x9A, 0x98, 0x8C, 0xFF);
+    public static readonly Color Positive = new Color32(0x3E, 0x8E, 0x4F, 0xFF);
+    public static readonly Color Negative = new Color32(0xB8, 0x43, 0x2C, 0xFF);
+    public static readonly Color Overlay = new Color(0.08f, 0.1f, 0.06f, 0.45f);
+    /// <summary>Chữ trên nền xanh / đỏ (nút đang chọn, nút nguy hiểm, dải tiêu đề).</summary>
+    public static readonly Color OnAccent = new Color32(0xFF, 0xFF, 0xFF, 0xFF);
+    /// <summary>Vàng cảnh báo (nút Cách ly, thông báo Warning).</summary>
+    public static readonly Color Warning = new Color32(0xE9, 0xB9, 0x5C, 0xFF);
 
     // ---------- Khung ----------
     [Header("Khung")]
-    public Sprite popupFrame;        // BackPopup: khung lớn vát góc, viền vàng đôi
-    public Sprite boxGold;           // hộp tối viền vàng mảnh, bo góc
-    public Sprite boxGoldBright;     // như trên, viền vàng sáng (đang chọn)
+    public Sprite popupFrame;        // khung popup lớn: nền kem, viền xanh xám, đinh tán góc
+    public Sprite boxGold;           // thẻ kem viền xanh xám mảnh
+    public Sprite boxGoldBright;     // như trên, viền xanh lá (đang chọn)
     public Sprite boxDim;            // hộp xám (khóa / vô hiệu)
     public Sprite fillGold;          // nền vàng đậm (chip đang bật)
     public Sprite fillDark;          // nền tối bo góc, không viền
@@ -41,6 +48,15 @@ public class UISkin : ScriptableObject
     public Sprite ornateButtonDisabled;
     public Sprite tab;
     public Sprite tabSelected;
+    [Header("UI V2")]
+    public Sprite dangerButton;      // nút đỏ (Thoát, Từ chối)
+    public Sprite warningButton;     // nút vàng (Cách ly)
+    public Sprite headerRibbon;      // dải tiêu đề xanh vát phải của popup
+    public Sprite headerSkyline;     // bóng thành phố (khối nhà + tháp nước) ở bên phải dải tiêu đề
+    public Sprite menuBackground;    // nền màn Loading / Menu chính
+    public Sprite progressTrack;     // rãnh thanh tải
+    public Sprite progressFill;      // phần đã tải (xanh)
+    public Sprite toastSurface;      // nền thông báo nhỏ (viền trái màu theo mức)
 
     [Header("Chi tiết")]
     public Sprite titleLine;         // ArrowLeft: gạch tiêu đề
@@ -75,6 +91,8 @@ public class UISkin : ScriptableObject
     public Sprite iconPause;
     public Sprite iconSun;
     public Sprite iconNotice;
+    public Sprite iconMap;        // Nút "Bản đồ" (HUD V2)
+    public Sprite iconStorage;    // Nút "Kho" (HUD V2)
     public Sprite iconLetter;
     public Sprite iconSetting;
     public Sprite iconGate;
@@ -106,6 +124,11 @@ public class UISkin : ScriptableObject
     [Header("Font (để trống = font mặc định TMP)")]
     public TMP_FontAsset titleFont;
     public TMP_FontAsset bodyFont;
+    [Tooltip("Material preset gán cho mọi chữ thường (vd. LiberationSans SDF - Drop Shadow); để trống = material mặc định của font")]
+    public Material textMaterial;
+    [Tooltip("Chữ trắng viền đen (material preset của titleFont / bodyFont) - UI Skin/4. Create Outline Font Materials")]
+    public Material titleFontOutline;
+    public Material bodyFontOutline;
 
     private static UISkin _instance;
     private static bool _searched;
@@ -178,6 +201,15 @@ public class UISkin : ScriptableObject
         image.preserveAspect = false;
     }
 
+    /// <summary>Đổi màu chữ trong nút theo nền: nền xanh / đỏ (accent) -> trắng, nền kem -> nâu.</summary>
+    public static void SetLabelOnAccent(Component button, bool accent)
+    {
+        if (button == null)
+            return;
+        foreach (TMP_Text t in button.GetComponentsInChildren<TMP_Text>(true))
+            t.color = accent ? OnAccent : Cream;
+    }
+
     public static void SetIcon(Image image, Sprite sprite, Color? tint = null)
     {
         if (image == null)
@@ -198,6 +230,30 @@ public class UISkin : ScriptableObject
         TMP_FontAsset font = skin != null ? (title ? skin.titleFont : skin.bodyFont) : null;
         if (font != null)
             text.font = font;
+        // Preset phải dùng chung atlas với font (vd. LiberationSans SDF - Drop Shadow cho LiberationSans SDF)
+        if (skin != null && skin.textMaterial != null && text.font != null && text.font.material != null
+            && skin.textMaterial.mainTexture == text.font.material.mainTexture)
+            text.fontSharedMaterial = skin.textMaterial;
+    }
+
+    /// <summary>
+    /// Chữ trắng viền đen (đọc được trên ảnh nền / bản đồ): font + material preset viền đen của skin.
+    /// Thiếu preset thì tự bật viền trên material riêng của chữ (tốn thêm một material cho mỗi chữ).
+    /// </summary>
+    public static void StyleOutlined(TMP_Text text, bool title = false)
+    {
+        if (text == null)
+            return;
+        StyleText(text, OnAccent, title);
+        UISkin skin = Instance;
+        Material preset = skin != null ? (title ? skin.titleFontOutline : skin.bodyFontOutline) : null;
+        if (preset != null)
+        {
+            text.fontSharedMaterial = preset;
+            return;
+        }
+        text.outlineColor = Color.black;
+        text.outlineWidth = 0.45f;
     }
 
     /// <summary>Đổi màu theo trạng thái nút về dạng tint nhẹ (sprite đã mang màu).</summary>

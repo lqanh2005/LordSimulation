@@ -76,6 +76,9 @@ public static class ArtAssetSync
         new Art("Assets/Texture/Building/CityHall.png", 3, 3, 0.5f, 0f),
         new Art("Assets/Texture/Building/ResearchCenter.png", 3, 3, 0.5f, 0f),
         new Art("Assets/Texture/Building/Fireplace.png", 3, 3, 0.5f, 0f),
+        // Trường học (18/12/2026): footprint 9x7 (cạnh phải ảnh 1915 px = 9 ô, cạnh trái 1455 px = 7 ô);
+        // PPU để cạnh 9 ô khít (1915 px = 9 x 200 px ở PPU 400); pivot = góc nền dưới cùng (x 1463)
+        new Art("Assets/Texture/Building/School.png", 9, 7, 1463f / 3400f, 0f, true, 0f, 0f, 425.6f),
 
         // Coal
         new Art("Assets/Texture/Coal/CoalCart.png", 1, 1, 0.46f, 0.25f, true, 0f, 0.25f),
@@ -301,7 +304,7 @@ public static class ArtAssetSync
     private static readonly NightLightSpec[] NightLights =
     {
         new NightLightSpec("Building/Campfire", 0f, 0.3f, 1.8f, FireColor, 1.6f, 0.12f),
-        new NightLightSpec("Building/Fireplace", 0.07f, 1.3f, 2.6f, FurnaceColor, 1.5f, 0.08f),   // Xưởng lò: lò cao giữa
+        new NightLightSpec("Building/Fireplace", 0.07f, 1.3f, 2.6f, FurnaceColor, 1.5f, 0.08f),   // Lò sưởi: lò cao giữa
         new NightLightSpec("Building/Forge", 0.4f, 0.4f, 1.6f, FurnaceColor, 1.4f, 0.12f),        // Lò rèn: miệng lò
         new NightLightSpec("Building/Housing", 0.4f, 0.58f, 1.3f, WindowColor, 1.25f, 0.03f),      // Nhà dân: cửa sổ + cửa
         new NightLightSpec("Building/Housing_3x3", 0.53f, 0.84f, 1.7f, WindowColor, 1f, 0.03f),   // Nhà lớn: cửa + đèn lồng
@@ -420,7 +423,7 @@ public static class ArtAssetSync
         (BuildingType.Mine, "Coal/CoalCave"),
         (BuildingType.Furnace, "Building/Fireplace"),
         (BuildingType.Clinic, "Building/Hospital"),
-        (BuildingType.School, "Building/ResearchCenter"),
+        (BuildingType.School, "Building/School"),
         (BuildingType.GuardPost, "Building/GuardTower"),
         (BuildingType.CityHall, "Building/CityHall"),
         (BuildingType.WaterWell, "Building/WaterWell"),

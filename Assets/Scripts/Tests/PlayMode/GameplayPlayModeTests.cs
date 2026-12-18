@@ -264,6 +264,7 @@ public class PM_SurvivalTests : GameSessionFixture
     [UnityTest]
     public IEnumerator RE03_MuaDong_TieuThuThan()
     {
+        yield return HouseEveryone();   // vô gia cư không được sưởi bằng than trong kho
         Data.currentMonth = 9;
         Data.stockCoal = 5000;
         Data.stockFood = 5000;

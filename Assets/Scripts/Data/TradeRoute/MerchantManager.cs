@@ -265,6 +265,7 @@ public class MerchantManager : MonoBehaviour
         ResourceType.Wood => "Gỗ",
         ResourceType.Iron => "Sắt",
         ResourceType.Medicine => "Thuốc men",
+        ResourceType.Herb => "Thảo dược",
         _ => type.ToString()
     };
 }

@@ -52,7 +52,7 @@ public class PM_SoakTests : GameSessionFixture
 
     private static readonly BuildingType[] Workplaces =
     {
-        BuildingType.Farm, BuildingType.LumberCamp, BuildingType.Mine, BuildingType.GuardPost, BuildingType.Furnace
+        BuildingType.Farm, BuildingType.LumberCamp, BuildingType.Mine, BuildingType.GuardPost, BuildingType.Forge
     };
 
     [UnityTest]
@@ -267,14 +267,14 @@ public class PM_EdictGameTests : GameSessionFixture
     public IEnumerator ED14_BangSacLenh_TaoDuocNhanhNguocLai()
     {
         GrantResearch(ResearchID.CodeOfLaw);
-        var popup = UnityEngine.Object.FindFirstObjectByType<EdictPopupController>(FindObjectsInactive.Include);
+        var popup = PopupManager.Get<EdictPopupController>();
         if (popup == null)
             Assert.Ignore("Scene test không có bảng Sắc lệnh");
         popup.Show();
         yield return null;
 
-        TMPro.TMP_Dropdown thenDd = popup.transform.Find("Window/CreateRulePanel/Body/Content/ThenRow/Dd_Action")?.GetComponent<TMPro.TMP_Dropdown>();
-        TMPro.TMP_Dropdown elseDd = popup.transform.Find("Window/CreateRulePanel/Body/Content/ElseRow/Dd_Action")?.GetComponent<TMPro.TMP_Dropdown>();
+        TMPro.TMP_Dropdown thenDd = popup.transform.Find("EdictPopup/Window/CreateRulePanel/Body/Content/ThenRow/Dd_Action")?.GetComponent<TMPro.TMP_Dropdown>();
+        TMPro.TMP_Dropdown elseDd = popup.transform.Find("EdictPopup/Window/CreateRulePanel/Body/Content/ElseRow/Dd_Action")?.GetComponent<TMPro.TMP_Dropdown>();
         Assert.IsNotNull(thenDd, "Có dòng Thì");
         Assert.IsNotNull(elseDd, "Có dòng Ngược lại");
         Assert.AreEqual("Không làm gì", elseDd.options[0].text);
@@ -286,7 +286,7 @@ public class PM_EdictGameTests : GameSessionFixture
         Assert.Greater(deny, 0);
         thenDd.value = admit;
         elseDd.value = deny;
-        popup.transform.Find("Window/CreateRulePanel/Btn_Activate").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+        popup.transform.Find("EdictPopup/Window/CreateRulePanel/Btn_Activate").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
         yield return null;
 
         Assert.AreEqual(1, Contain.edictManager.activeCount, "Tạo được sắc lệnh");

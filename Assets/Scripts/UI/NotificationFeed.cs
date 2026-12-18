@@ -21,13 +21,13 @@ public class NotificationFeed : MonoBehaviour
 {
     private const float DefaultDuration = 6f;
     private const float DedupeSeconds = 3f;
-    private const int MaxVisible = 5;
-    private const float RowHeight = 52f;
-    private const float RowSpacing = 12f;
-    private const float MinWidth = 260f;
-    private const float MaxWidth = 720f;
-    private const float TextLeft = 30f;
-    private const float TextRight = 48f;
+    private const int MaxVisible = 3;   // HUD V2: popup công trình nằm ngay dưới cột thông báo
+    private const float RowHeight = 40f;
+    private const float RowSpacing = 16f;
+    private const float MinWidth = 306f;
+    private const float MaxWidth = 560f;
+    private const float TextLeft = 50f;
+    private const float TextRight = 40f;
 
     public static NotificationFeed Instance { get; private set; }
 
@@ -39,7 +39,10 @@ public class NotificationFeed : MonoBehaviour
         public int year;
         public int month;
         public System.Action onClick;
+        public int serial;   // tăng dần theo thứ tự xuất hiện (NoticeWindow đếm "thông báo mới")
     }
+
+    private static int _nextSerial = 1;
 
     private const int MaxHistory = 50;
     private readonly List<HistoryEntry> _history = new List<HistoryEntry>();
@@ -518,7 +521,9 @@ public class NotificationFeed : MonoBehaviour
     // ==========================================
 
     private const float CriticalDuration = 12f;
-    private static readonly Color CriticalColor = new Color32(0xC0, 0x39, 0x2B, 0xF5);
+    private static readonly Color CriticalColor = new Color32(0xB3, 0x39, 0x1B, 0xFF);
+    private static readonly Color WarningColor = new Color32(0xD0, 0x8A, 0x2E, 0xFF);
+    private static readonly Color InfoColor = new Color32(0x43, 0x8C, 0x50, 0xFF);
 
     private void Push(string message, NoticeLevel level, string key, System.Action onClick = null)
     {
@@ -540,7 +545,8 @@ public class NotificationFeed : MonoBehaviour
             level = level,
             year = global != null ? global.GetGlobalDataRef().currentYear : 0,
             month = global != null ? global.GetGlobalDataRef().currentMonth : 0,
-            onClick = onClick
+            onClick = onClick,
+            serial = _nextSerial++
         });
         if (_history.Count > MaxHistory)
             _history.RemoveAt(_history.Count - 1);
@@ -637,23 +643,28 @@ public class NotificationFeed : MonoBehaviour
         if (text == null)
             text = go.GetComponentInChildren<TMP_Text>(true);
 
-        if (level == NoticeLevel.Critical)
+        // HUD V2: thẻ sáng, vạch màu bên trái + icon theo mức; khẩn cấp thì chữ đỏ đậm
+        Image accent = go.transform.Find("Accent")?.GetComponent<Image>();
+        if (accent != null)
+            accent.color = level == NoticeLevel.Critical ? CriticalColor
+                : level == NoticeLevel.Warning ? WarningColor
+                : InfoColor;
+
+        Image icon = go.transform.Find("Icon")?.GetComponent<Image>();
+        UISkin skin = UISkin.Instance;
+        if (icon != null && skin != null)
         {
-            Image bg = go.GetComponent<Image>();
-            if (bg != null)
-            {
-                // Nền tối của skin nhân màu sẽ ra đỏ bẩn -> đổi sang nền trắng bo góc rồi tô đỏ
-                UISkin skin = UISkin.Instance;
-                if (skin != null && skin.fillWhite != null)
-                    UISkin.SetSliced(bg, skin.fillWhite, CriticalColor);
-                else
-                    bg.color = CriticalColor;
-            }
-            if (text != null)
-            {
-                text.color = Color.white;
-                text.fontStyle |= FontStyles.Bold;
-            }
+            Sprite sprite = level == NoticeLevel.Info ? skin.iconNotice : skin.alertIcon;
+            icon.sprite = sprite;
+            icon.preserveAspect = true;
+            icon.color = level == NoticeLevel.Critical ? CriticalColor : Color.white;
+            icon.gameObject.SetActive(sprite != null);
+        }
+
+        if (level == NoticeLevel.Critical && text != null)
+        {
+            text.color = CriticalColor;
+            text.fontStyle |= FontStyles.Bold;
         }
         if (text != null)
         {

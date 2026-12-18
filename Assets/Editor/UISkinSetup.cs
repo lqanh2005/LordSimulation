@@ -46,6 +46,40 @@ public static class UISkinSetup
         { "Generated/Btn_Square.png", new Vector4(10, 10, 10, 10) },
         { "Generated/Frame_Dialog.png", new Vector4(8, 8, 8, 8) },
         { "Generated/Btn_SquareActive.png", new Vector4(10, 10, 10, 10) },
+
+        // ---- UI V2 (Drive "UI mới sửa") ----
+        { "Generated/V2/Panel_Frame.png", new Vector4(48, 48, 48, 48) },
+        { "Generated/V2/Dialog_Frame.png", new Vector4(14, 14, 14, 14) },
+        { "Generated/V2/Box.png", new Vector4(9, 9, 9, 9) },
+        { "Generated/V2/Box_Selected.png", new Vector4(9, 9, 9, 9) },
+        { "Generated/V2/Box_Dim.png", new Vector4(9, 9, 9, 9) },
+        { "Generated/V2/Fill_Green.png", new Vector4(9, 9, 9, 9) },
+        { "Generated/V2/Fill_Light.png", new Vector4(9, 9, 9, 9) },
+        { "Generated/V2/Btn_Square.png", new Vector4(11, 12, 11, 10) },
+        { "Generated/V2/Btn_SquareActive.png", new Vector4(11, 12, 11, 10) },
+        { "Generated/V2/Header_Ribbon.png", new Vector4(12, 0, 50, 0) },
+        { "Generated/V2/Header_Ribbon_Amber.png", new Vector4(12, 0, 50, 0) },
+        { "V2/Icons/12345.png", new Vector4(12, 12, 12, 12) },
+        { "V2/Icons/4241.png", new Vector4(12, 12, 12, 12) },
+        { "V2/Icons/5235.png", new Vector4(12, 12, 12, 12) },
+        { "V2/Icons/6346.png", new Vector4(10, 10, 10, 10) },
+        { "V2/Icons/745757.png", new Vector4(10, 10, 10, 10) },
+        { "V2/Icons/21334.png", new Vector4(10, 10, 10, 10) },
+        { "V2/Icons/123125.png", new Vector4(10, 10, 10, 10) },
+        { "V2/Icons/2123.png", new Vector4(10, 10, 10, 10) },
+        { "V2/Icons/Frame_389.png", new Vector4(12, 0, 12, 0) },
+        { "V2/Icons/Frame_391.png", new Vector4(12, 0, 12, 0) },
+        { "V2/Parts/Group_38.png", new Vector4(20, 0, 20, 0) },
+        { "V2/Parts/Group_39.png", new Vector4(10, 0, 10, 0) },
+        { "V2/Parts/Vector-2.png", new Vector4(2, 0, 2, 0) },
+        { "V2/Parts/Toast_surface.png", new Vector4(10, 10, 10, 10) },
+        { "V2/Parts/756.png", new Vector4(2, 0, 2, 0) },
+    };
+
+    /// <summary>Ảnh cần nét hơn 2048 px (ảnh nền toàn màn hình 1920x1080 vẽ khổ lớn).</summary>
+    public static readonly Dictionary<string, int> MaxSizeOverrides = new Dictionary<string, int>
+    {
+        { "Generated/FilteringResidentMockup.png", 4096 },   // nền màn Cổng (8000x4500)
     };
 
     [MenuItem("Tools/LordSimulation/UI Skin/1. Configure Sprite Import")]
@@ -62,7 +96,7 @@ public static class UISkinSetup
                     continue;
 
                 string rel = path.Substring(Root.Length);
-                bool isMockup = rel.Contains("Mockup") || rel.Contains("MAIN MENU");
+                bool isMockup = rel.Contains("Mockup") || rel.Contains("MAIN MENU") || rel.EndsWith(".jpg");
 
                 importer.textureType = TextureImporterType.Sprite;
                 importer.spriteImportMode = SpriteImportMode.Single;
@@ -73,7 +107,9 @@ public static class UISkinSetup
                 importer.GetSourceTextureWidthAndHeight(out int width, out int height);
                 bool large = width * height >= CompressPixelThreshold;
                 importer.textureCompression = isMockup || large ? TextureImporterCompression.CompressedHQ : TextureImporterCompression.Uncompressed;
-                importer.maxTextureSize = 2048;
+                int maxSize = MaxSizeOverrides.TryGetValue(rel, out int customMax) ? customMax : 2048;
+                importer.maxTextureSize = maxSize;
+                ApplyPlatformMaxSize(importer, maxSize);
 
                 TextureImporterSettings settings = new TextureImporterSettings();
                 importer.ReadTextureSettings(settings);
@@ -88,6 +124,19 @@ public static class UISkinSetup
             AssetDatabase.StopAssetEditing();
         }
         Debug.Log($"[UISkin] Đã cấu hình {guids.Length} ảnh trong Assets/UI.");
+    }
+
+    /// <summary>Thiết lập riêng theo nền tảng (đã ghi đè) cũng phải theo cùng Max Size, nếu không vẫn bị giới hạn.</summary>
+    public static void ApplyPlatformMaxSize(TextureImporter importer, int maxSize)
+    {
+        foreach (string platform in new[] { "Standalone", "Android", "iPhone", "WebGL" })
+        {
+            TextureImporterPlatformSettings ps = importer.GetPlatformTextureSettings(platform);
+            if (!ps.overridden || ps.maxTextureSize == maxSize)
+                continue;
+            ps.maxTextureSize = maxSize;
+            importer.SetPlatformTextureSettings(ps);
+        }
     }
 
     [MenuItem("Tools/LordSimulation/UI Skin/2. Create Or Update Skin Asset")]
@@ -109,78 +158,90 @@ public static class UISkinSetup
             AssetDatabase.CreateAsset(skin, SkinPath);
         }
 
-        skin.popupFrame = S("BackPopup.png");
-        skin.boxGold = S("Generated/Frame_Gold.png");
-        skin.boxGoldBright = S("Generated/Frame_GoldBright.png");
-        skin.boxDim = S("Generated/Frame_Dim.png");
-        skin.fillGold = S("Generated/Fill_Gold.png");
-        skin.fillDark = S("Generated/Fill_Dark.png");
+        // ---- Khung (UI V2: nền kem, viền xanh xám, điểm nhấn xanh lá) ----
+        skin.popupFrame = S("Generated/V2/Panel_Frame.png");
+        skin.boxGold = S("Generated/V2/Box.png");
+        skin.boxGoldBright = S("Generated/V2/Box_Selected.png");
+        skin.boxDim = S("Generated/V2/Box_Dim.png");
+        skin.fillGold = S("Generated/V2/Fill_Green.png");
+        skin.fillDark = S("Generated/V2/Fill_Light.png");
         skin.fillWhite = S("Generated/Fill_White.png");
         skin.pillWhite = S("Generated/Pill_White.png");
-        skin.blackFrame = S("Black_Frame.png");
-        skin.squareButton = S("Generated/Btn_Square.png");
-        skin.squareButtonActive = S("Generated/Btn_SquareActive.png");
-        skin.ornateButton = S("Home/Frame_1.png");
-        skin.ornateButtonSelected = S("Home/Frame_1_Select.png");
-        skin.ornateButtonDisabled = S("Home/Un_Frame_1.png");
-        skin.tab = S("Cài đặt/Tab.png");
-        skin.tabSelected = S("Cài đặt/Tab_Select.png");
+        skin.blackFrame = S("Generated/V2/Dialog_Frame.png");
+        skin.squareButton = S("Generated/V2/Btn_Square.png");
+        skin.squareButtonActive = S("Generated/V2/Btn_SquareActive.png");
+        skin.ornateButton = S("V2/Icons/12345.png");
+        skin.ornateButtonSelected = S("V2/Icons/4241.png");
+        skin.ornateButtonDisabled = S("Generated/V2/Box_Dim.png");
+        skin.tab = S("V2/Icons/6346.png");
+        skin.tabSelected = S("V2/Icons/745757.png");
+        skin.dangerButton = S("V2/Icons/5235.png");
+        skin.warningButton = S("V2/Icons/2123.png");
+        skin.headerRibbon = S("Generated/V2/Header_Ribbon.png");
+        skin.headerSkyline = S("Generated/V2/Header_Skyline.png");
+        skin.menuBackground = S("V2/Background_Home.jpg");
+        skin.progressTrack = S("V2/Parts/Group_38.png");
+        skin.progressFill = S("V2/Parts/Group_39.png");
+        skin.toastSurface = S("V2/Parts/Toast_surface.png");
 
-        skin.titleLine = S("ArrowLeft.png");
-        skin.titleLineRight = S("ArrowRight.png");
+        skin.titleLine = S("V2/Parts/756.png");
+        skin.titleLineRight = S("V2/Parts/756.png");
         skin.rhombus = S("Rhombus_Icon.png");
-        skin.closeIcon = S("Generated/Close_Icon.png");
-        skin.chevronDown = S("Generated/Chevron_Down.png");
-        skin.checkIcon = S("Generated/Check_Icon.png");
-        skin.checkboxOn = S("Cài đặt/On.png");
-        skin.checkboxOff = S("Cài đặt/off.png");
-        skin.toggleOn = S("Rule/On.png");
-        skin.toggleOff = S("Rule/Off.png");
-        skin.deleteIcon = S("Rule/Delete_Icon.png");
-        skin.sliderKnob = S("Cài đặt/Btn_Drag.png");
-        skin.sliderFill = S("Cài đặt/Slider_Value.png");
-        skin.alertIcon = S("Alert_Icon.png");
-        skin.saveIcon = S("Save.png");
+        skin.closeIcon = S("Generated/V2/Close_Button.png");
+        skin.chevronDown = S("V2/Parts/3457.png");
+        skin.checkIcon = S("V2/Parts/Frame_659.png");
+        skin.checkboxOn = S("Generated/V2/Checkbox_On.png");
+        skin.checkboxOff = S("V2/Icons/Checkbox.png");
+        skin.toggleOn = S("V2/Icons/Frame_389.png");
+        skin.toggleOff = S("V2/Icons/Frame_391.png");
+        skin.deleteIcon = S("V2/Icons/24234.png");
+        skin.sliderKnob = S("V2/Parts/323.png");
+        skin.sliderFill = S("V2/Parts/Vector-2.png");
+        skin.alertIcon = S("V2/Icons/warning.png");
+        skin.saveIcon = S("V2/Icons/Frame_644.png");
         skin.loadIcon = S("Generated/Load_Icon.png");
         skin.logo = S("Loading/Avt.png");
 
-        skin.gatePortraitFrame = S("Gate/Frame_Avt.png");
-        skin.gateStackFrame = S("Gate/Stack_Frame.png");
-        skin.gateAccept = S("Gate/Accept_Frame.png");
-        skin.gateDeny = S("Gate/Deny_Frame.png");
-        skin.gateQuarantine = S("Gate/Quarantine_Frame.png");
+        skin.gatePortraitFrame = S("Generated/V2/Box.png");
+        skin.gateStackFrame = S("Generated/V2/Box.png");
+        skin.gateAccept = S("V2/Icons/21334.png");
+        skin.gateDeny = S("V2/Icons/123125.png");
+        skin.gateQuarantine = S("V2/Icons/2123.png");
         skin.portraitAdult = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Texture/Resident/Old/IDLE/Asset 1.png");
         skin.portraitKid = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Texture/Resident/Kid/Idle/Asset 1.png");
-        skin.dialogFrame = S("Generated/Frame_Dialog.png");
+        skin.dialogFrame = S("Generated/V2/Dialog_Frame.png");
 
-        skin.iconPause = S("GamePlay/Pause_Icon.png");
-        skin.iconSun = S("GamePlay/Sun_Icon.png");
-        skin.iconNotice = S("GamePlay/Notice_Icon.png");
-        skin.iconLetter = S("GamePlay/Letter_Icon.png");
-        skin.iconSetting = S("GamePlay/Setting_Icon.png");
-        skin.iconGate = S("GamePlay/Gate_Icon.png");
-        skin.iconResearch = S("GamePlay/Researd_Icon.png");
-        skin.iconLaw = S("GamePlay/Law_Icon.png");
-        skin.iconTax = S("GamePlay/Tax_Icon.png");
-        skin.iconBuild = S("GamePlay/Build_Icon.png");
-        skin.iconHouse = S("GamePlay/House_Icon.png");
-        skin.iconProduct = S("GamePlay/Product_Icon.png");
-        skin.iconAgriculture = S("GamePlay/Agriculture_Icon.png");
-        skin.iconInfrastructure = S("GamePlay/Infrastructure_Icon.png");
-        skin.iconDecor = S("GamePlay/Decor_Icon.png");
+        // ---- Icon HUD (theo Mockup_GamePlay) ----
+        skin.iconPause = S("V2/Icons/pause.png");
+        skin.iconSun = S("V2/Icons/1111.png");
+        skin.iconNotice = S("V2/Icons/bell.png");
+        skin.iconLetter = S("V2/Icons/mail.png");
+        skin.iconSetting = S("V2/Icons/gear.png");
+        skin.iconMap = S("V2/Icons/map.png");
+        skin.iconStorage = S("V2/Icons/box.png");
+        skin.iconGate = S("V2/Icons/bridge.png");
+        skin.iconResearch = S("V2/Icons/3562.png");
+        skin.iconLaw = S("V2/Icons/scale.png");
+        skin.iconTax = S("V2/Icons/book.png");
+        skin.iconBuild = S("V2/Icons/hammer.png");
+        skin.iconHouse = S("V2/Icons/people.png");
+        skin.iconProduct = S("V2/Icons/gear.png");
+        skin.iconAgriculture = S("V2/Icons/plant.png");
+        skin.iconInfrastructure = S("V2/Icons/factory.png");
+        skin.iconDecor = S("V2/Icons/flower.png");
 
-        skin.resWood = S("GamePlay/Wood_Icon.png");
-        skin.resStone = S("GamePlay/Stone_Icon.png");
-        skin.resFood = S("GamePlay/Rice_Icon.png");
-        skin.resCoal = S("GamePlay/Coal_Icon.png");
-        skin.resGold = S("GamePlay/Gold_Icon.png");
-        skin.resMedicine = S("Generated/Res_Medicine.png");
+        skin.resWood = S("V2/Icons/log.png");
+        skin.resStone = S("V2/Icons/Group-1.png");
+        skin.resFood = S("V2/Icons/plant.png");
+        skin.resCoal = S("V2/Icons/worker-3.png");
+        skin.resGold = S("V2/Icons/521524.png");
+        skin.resMedicine = S("V2/Icons/med.png");
 
-        skin.statPopulation = S("Generated/Stat_Population.png");
-        skin.statDisease = S("Generated/Stat_Disease.png");
-        skin.statStability = S("Generated/Stat_Stability.png");
-        skin.statRiot = S("Generated/Stat_Riot.png");
-        skin.statReputation = S("Generated/Stat_Reputation.png");
+        skin.statPopulation = S("V2/Icons/people.png");
+        skin.statDisease = S("V2/Icons/germ.png");
+        skin.statStability = S("V2/Icons/scale.png");
+        skin.statRiot = S("V2/Icons/fire.png");
+        skin.statReputation = S("V2/Icons/flag.png");
 
         EditorUtility.SetDirty(skin);
         AssetDatabase.SaveAssets();
@@ -204,6 +265,60 @@ public static class UISkinSetup
         AssetDatabase.SaveAssets();
         UISkin.ResetCache();
         Debug.Log("[UISkin] Đã tạo font TMP và gán vào UISkin.");
+    }
+
+    /// <summary>
+    /// Bản "chữ trắng viền đen" của hai font (material preset TMP dùng chung atlas với font gốc, nên glyph tiếng Việt
+    /// vẫn sinh động như font thường). Chọn trong ô Material Preset của TextMeshPro, hoặc gọi UISkin.StyleOutlined.
+    /// </summary>
+    [MenuItem("Tools/LordSimulation/UI Skin/4. Create Outline Font Materials")]
+    public static void CreateOutlineFontMaterials()
+    {
+        UISkin skin = LoadSkin();
+        if (skin.titleFont == null || skin.bodyFont == null)
+            CreateFontAssets();
+        skin.titleFontOutline = CreateOutlineMaterial(skin.titleFont);
+        skin.bodyFontOutline = CreateOutlineMaterial(skin.bodyFont);
+        EditorUtility.SetDirty(skin);
+        AssetDatabase.SaveAssets();
+        UISkin.ResetCache();
+        Debug.Log("[UISkin] Đã tạo font chữ trắng viền đen: " + FontFolder + "*" + OutlineSuffix + ".mat");
+    }
+
+    /// <summary>Đuôi tên preset; tên phải bắt đầu bằng tên font để TMP liệt kê trong Material Preset.</summary>
+    public const string OutlineSuffix = " - Vien Den";
+    public const float OutlineWidth = 0.45f;   // 0..1 trong vùng SDF của atlas (padding 9 / cỡ 90): dày rõ, góc chữ chưa vỡ
+
+    private static Material CreateOutlineMaterial(TMPro.TMP_FontAsset font)
+    {
+        if (font == null || font.material == null)
+            return null;
+
+        string path = FontFolder + font.name + OutlineSuffix + ".mat";
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (mat == null)
+        {
+            mat = new Material(font.material) { name = font.name + OutlineSuffix };
+            AssetDatabase.CreateAsset(mat, path);
+        }
+        else
+        {
+            mat.shader = font.material.shader;
+            mat.CopyPropertiesFromMaterial(font.material);
+        }
+
+        // Shader Distance Field đầy đủ (bản Mobile của font gốc vẽ viền mảnh, không có bóng đổ)
+        Shader full = Shader.Find("TextMeshPro/Distance Field");
+        if (full != null)
+            mat.shader = full;
+        // Chữ trắng, viền đen; dịch mặt chữ ra một chút để viền không ăn vào nét mảnh của dấu tiếng Việt
+        mat.SetColor(TMPro.ShaderUtilities.ID_FaceColor, Color.white);
+        mat.SetColor(TMPro.ShaderUtilities.ID_OutlineColor, Color.black);
+        mat.SetFloat(TMPro.ShaderUtilities.ID_OutlineWidth, OutlineWidth);
+        mat.SetFloat(TMPro.ShaderUtilities.ID_FaceDilate, 0.2f);
+        mat.EnableKeyword(TMPro.ShaderUtilities.Keyword_Outline);
+        EditorUtility.SetDirty(mat);
+        return mat;
     }
 
     /// <summary>

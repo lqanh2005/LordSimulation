@@ -631,7 +631,26 @@ public class ResidentManager : MonoBehaviour
 
     private void OnColderResolved(object param)
     {
-        ProcessMonthlyColder((float)param);
+        if (globalSystemManager != null)
+            ProcessMonthlyColder(globalSystemManager.LastHousedColdRate, globalSystemManager.LastHomelessWarmRate);
+        else
+            ProcessMonthlyColder((float)param);
+    }
+
+    /// <summary>Tỉ lệ cư dân mẫu còn sống đang vô gia cư (chưa có nhà).</summary>
+    public float GetHomelessShare()
+    {
+        int alive = 0, homeless = 0;
+        for (int i = 0; i < activeCount; i++)
+        {
+            ref ResidentData r = ref allResidents[i];
+            if (!r.isAlive)
+                continue;
+            alive++;
+            if (r.assignedHouseID < 0)
+                homeless++;
+        }
+        return alive > 0 ? (float)homeless / alive : 0f;
     }
 
     private void OnDiseasePressure(object param)
@@ -730,10 +749,13 @@ public class ResidentManager : MonoBehaviour
         RefreshVisualPopulation();
     }
 
-    public void ProcessMonthlyColder(float coldRate)
+    /// <param name="coldRate">Tỉ lệ người có nhà bị lạnh (thiếu than).</param>
+    /// <param name="homelessWarmRate">Tỉ lệ người vô gia cư được Lửa trại / Lò sưởi sưởi (0 = mùa đông ai cũng lạnh).</param>
+    public void ProcessMonthlyColder(float coldRate, float homelessWarmRate = 0f)
     {
         coldRate = Mathf.Clamp01(coldRate);
-        // GDD: vô gia cư không được sưởi -> mùa đông luôn bị lạnh dù kho còn than
+        homelessWarmRate = Mathf.Clamp01(homelessWarmRate);
+        // GDD: vô gia cư không được sưởi trong nhà -> mùa đông bị lạnh, trừ phần được Lửa trại / Lò sưởi sưởi
         bool isWinter = globalSystemManager != null
             && globalSystemManager.GetGlobalDataRef().CurrentSeason == SeasonType.Winter;
         int aliveBefore = 0;
@@ -744,8 +766,9 @@ public class ResidentManager : MonoBehaviour
             if(!r.isAlive)
                 continue;
             aliveBefore++;
-            bool coldThisMonth = (isWinter && r.assignedHouseID < 0)
-                || (coldRate > 0f && UnityEngine.Random.value < coldRate);
+            bool coldThisMonth = r.assignedHouseID < 0
+                ? isWinter && UnityEngine.Random.value >= homelessWarmRate
+                : coldRate > 0f && UnityEngine.Random.value < coldRate;
             if (coldThisMonth)
             {
                 if(r.coldMonths < byte.MaxValue)
@@ -1492,7 +1515,7 @@ public class ResidentManager : MonoBehaviour
                 _plazaOrigin = new Vector2Int(b.coordX, b.coordY);
                 _plazaSize = Vector2Int.Max(Vector2Int.one, size);
             }
-            else if (b.buildingType == BuildingType.Campfire)
+            else if (BuildingEffectRules.IsHeater(b.buildingType))   // Lửa trại / Lò sưởi: đêm vô gia cư tụ quanh
             {
                 _campfires.Add(new CommuteGoal
                 {

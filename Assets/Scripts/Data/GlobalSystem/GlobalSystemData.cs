@@ -19,6 +19,7 @@ public struct GlobalSystemData
     public int stockWood;
     public int stockIron;
     public int stockMedicine;
+    public int stockHerb;          // Thảo dược: Farm trồng thuốc làm ra, Phòng khám bào chế thành thuốc - lưu từ save v17
     public ushort authorityPoints;
     public float reputation;
     public float riotRiskMeter;

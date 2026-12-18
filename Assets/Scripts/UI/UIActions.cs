@@ -8,16 +8,14 @@ public static class UIActions
 {
     public static void OpenEdicts()
     {
-        var edicts = Object.FindFirstObjectByType<EdictPopupController>(FindObjectsInactive.Include);
-        if (edicts != null && !UIPopupAnim.IsVisible(edicts.gameObject))
-            edicts.Show();
+        if (!PopupManager.IsOpen<EdictPopupController>())
+            PopupManager.Show<EdictPopupController>();
     }
 
     public static void OpenResearch()
     {
-        var research = Object.FindFirstObjectByType<ResearchTreePopupController>(FindObjectsInactive.Include);
-        if (research != null && !UIPopupAnim.IsVisible(research.gameObject))
-            research.Show();
+        if (!PopupManager.IsOpen<ResearchTreePopupController>())
+            PopupManager.Show<ResearchTreePopupController>();
     }
 
     public static void OpenGate()
@@ -29,9 +27,8 @@ public static class UIActions
 
     public static void OpenMerchant()
     {
-        var merchant = Object.FindFirstObjectByType<MerchantPopup>();
-        if (merchant != null && !merchant.IsOpen)
-            merchant.Show();
+        if (!PopupManager.IsOpen<MerchantPopup>())
+            PopupManager.Show<MerchantPopup>();
     }
 
     /// <summary>Mở nhóm xây dựng theo tên hiển thị trên thanh dưới (vd. "Nhà ở", "Nông nghiệp").</summary>

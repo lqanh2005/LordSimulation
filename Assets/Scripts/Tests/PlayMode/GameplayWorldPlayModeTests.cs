@@ -142,6 +142,7 @@ public class PM_BlizzardTests : GameSessionFixture
     [UnityTest]
     public IEnumerator CR05_BaoTuyet_ChiMuaDong_LanhHon_TonThanGapDoi()
     {
+        yield return HouseEveryone();   // chỉ người có nhà tốn than sưởi
         SetBlizzardChance(1f);
         Data.stockFood = 5000;
         Data.stockCoal = 5000;
@@ -382,7 +383,7 @@ public class PM_HotkeyTests : GameSessionFixture
     [UnityTest]
     public IEnumerator UI04_G_MoCong_Esc_Dong()
     {
-        var gate = Object.FindFirstObjectByType<ImmigrationPopupUI>(FindObjectsInactive.Include);
+        var gate = PopupManager.Get<ImmigrationPopupUI>();
         Assert.IsNotNull(gate);
         yield return Press(Key.G);
         yield return new WaitForSecondsRealtime(0.4f);   // hiệu ứng mở popup
@@ -396,14 +397,14 @@ public class PM_HotkeyTests : GameSessionFixture
     [UnityTest]
     public IEnumerator UI04_T_MoCayNghienCuu()
     {
-        var research = Object.FindFirstObjectByType<ResearchTreePopupController>(FindObjectsInactive.Include);
+        var research = PopupManager.Get<ResearchTreePopupController>();
         Assert.IsNotNull(research);
         yield return Press(Key.T);
         yield return new WaitForSecondsRealtime(0.4f);
-        Assert.IsTrue(UIPopupAnim.IsVisible(research.gameObject), "T phải mở cây nghiên cứu");
+        Assert.IsTrue(research.IsOpen, "T phải mở cây nghiên cứu");
         yield return Press(Key.T);
         yield return new WaitForSecondsRealtime(0.4f);
-        Assert.IsFalse(UIPopupAnim.IsVisible(research.gameObject), "T lần nữa phải đóng");
+        Assert.IsFalse(research.IsOpen, "T lần nữa phải đóng");
     }
 
     [UnityTest]
@@ -419,7 +420,7 @@ public class PM_HotkeyTests : GameSessionFixture
     [UnityTest]
     public IEnumerator UI05_Esc_KhongCoCuaSo_MoPauseMenu()
     {
-        var pause = Object.FindFirstObjectByType<PauseMenuController>(FindObjectsInactive.Include);
+        var pause = PopupManager.Get<PauseMenuController>();
         Assert.IsNotNull(pause);
         yield return Press(Key.Escape);
         yield return new WaitForSecondsRealtime(0.4f);

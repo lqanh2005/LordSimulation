@@ -204,6 +204,16 @@ public class EdictConditionRowView : MonoBehaviour
     {
         if (txtLink != null)
             txtLink.text = isFirst ? EdictRuleCatalog.GetLinkLabel(LogicalLink.None) : EdictRuleCatalog.GetLinkLabel(Link);
+
+        // Mockup V2: dòng đầu chỉ là chữ "NẾU"; dòng sau là ô "VÀ ▾" / "HOẶC ▾" bấm để đổi
+        if (btnLink != null)
+        {
+            if (btnLink.targetGraphic != null)
+                btnLink.targetGraphic.enabled = !isFirst;
+            Transform arrow = btnLink.transform.Find("Arrow");
+            if (arrow != null)
+                arrow.gameObject.SetActive(!isFirst);
+        }
     }
 
     private void Fill(TMP_Dropdown dropdown, List<string> options)

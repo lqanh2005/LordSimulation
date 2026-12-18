@@ -5,15 +5,15 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
+/// <summary>Menu Tạm dừng. Prefab: Popups/PauseMenuController.prefab (sinh sẵn đầu màn chơi).</summary>
 [DefaultExecutionOrder(-100)]
-public class PauseMenuController : MonoBehaviour
+public class PauseMenuController : BasePopup
 {
     [Header("Tham Chiếu")]
     [SerializeField] private SaveLoadManager saveLoadManager;
     [SerializeField] private PlacementManager placementManager;
 
-    [Header("Popup")]
-    [SerializeField] private GameObject root;
+    [Header("Nút")]
     [SerializeField] private Button btnClose;
     [SerializeField] private Button btnResume;
     [SerializeField] private Button btnSave;
@@ -35,8 +35,6 @@ public class PauseMenuController : MonoBehaviour
     [Header("Sự Kiện")]
     [SerializeField] private UnityEvent onSettings = new UnityEvent();
 
-    public bool IsOpen => UIPopupAnim.IsVisible(root);
-
     /// <summary>GameHotkeys tắt cờ này để tự xử lý Esc (đóng cửa sổ trước, rồi mới mở Pause).</summary>
     public bool ToggleWithEscape
     {
@@ -44,8 +42,9 @@ public class PauseMenuController : MonoBehaviour
         set => toggleWithEscape = value;
     }
 
-    private void Awake()
+    protected override void Awake()
     {
+        base.Awake();
         if (btnClose != null) btnClose.onClick.AddListener(Resume);
         if (btnResume != null) btnResume.onClick.AddListener(Resume);
         if (btnSave != null) btnSave.onClick.AddListener(SaveGame);
@@ -53,9 +52,6 @@ public class PauseMenuController : MonoBehaviour
         if (btnSettings != null) btnSettings.onClick.AddListener(OpenSettings);
         if (btnMainMenu != null) btnMainMenu.onClick.AddListener(GoToMainMenu);
         if (btnExit != null) btnExit.onClick.AddListener(ExitGame);
-
-        if (root != null)
-            root.SetActive(false);
     }
 
     private void OnEnable()
@@ -85,13 +81,12 @@ public class PauseMenuController : MonoBehaviour
             Show();
     }
 
-    public void Show()
+    public override void Show()
     {
         if (root == null || IsOpen)
             return;
 
-        transform.SetAsLastSibling();
-        UIPopupAnim.Show(root);
+        base.Show();
         SetStatus(string.Empty, infoColor);
 
         if (GamePlayController.Instance != null)
@@ -103,19 +98,14 @@ public class PauseMenuController : MonoBehaviour
         if (!IsOpen)
             return;
 
-        UIPopupAnim.Hide(root);
+        base.Hide();
 
         if (GamePlayController.Instance != null)
             GamePlayController.Instance.Resume();
     }
 
-    public void Toggle()
-    {
-        if (IsOpen)
-            Resume();
-        else
-            Show();
-    }
+    /// <summary>Đóng menu = chơi tiếp (bỏ tạm dừng).</summary>
+    public override void Hide() => Resume();
 
     // ==========================================
     // LƯU / TẢI GAME

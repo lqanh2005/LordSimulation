@@ -55,7 +55,7 @@ public class PM_GateClickTests : GameSessionFixture
     public IEnumerator GC01_ReChuotVaBamCong_MoKiemDuyet()
     {
         yield return FocusGate();
-        var ui = Object.FindFirstObjectByType<ImmigrationPopupUI>(FindObjectsInactive.Include);
+        var ui = PopupManager.Get<ImmigrationPopupUI>();
         Assert.IsFalse(ui.IsOpen, "Màn Cổng không được mở sẵn khi vào scene");
 
         SpriteRenderer door = Object.FindFirstObjectByType<ImmigrationGate>().GetComponentInChildren<SpriteRenderer>();
@@ -74,7 +74,7 @@ public class PM_GateClickTests : GameSessionFixture
     public IEnumerator GC02_DangDatCongTrinh_HoacBamNgoai_KhongMo()
     {
         yield return FocusGate();
-        var ui = Object.FindFirstObjectByType<ImmigrationPopupUI>(FindObjectsInactive.Include);
+        var ui = PopupManager.Get<ImmigrationPopupUI>();
         Transform gate = Object.FindFirstObjectByType<ImmigrationGate>().transform;
 
         Vector3 outside = gate.position + new Vector3(-1.5f, 1.5f, 0f);

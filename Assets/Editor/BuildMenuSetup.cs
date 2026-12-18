@@ -49,7 +49,7 @@ public static class BuildMenuSetup
         new BuildingSpec(BuildingType.LumberCamp, "Trại gỗ", 3, 15, 10, new Color(0.45f, 0.3f, 0.15f)),
         new BuildingSpec(BuildingType.Farm, "Nông trại", 2, 25, 20, new Color(0.27f, 0.02f, 0.04f)),
         new BuildingSpec(BuildingType.Mine, "Mỏ", 2, 40, 40, new Color(0.25f, 0.25f, 0.35f)),
-        new BuildingSpec(BuildingType.Furnace, "Xưởng lò", 3, 40, 60, new Color(0.34f, 0.34f, 0.34f)),
+        new BuildingSpec(BuildingType.Furnace, "Lò sưởi", 3, 40, 60, new Color(0.34f, 0.34f, 0.34f)),   // nâng cấp của Lửa trại (art Fireplace)
         new BuildingSpec(BuildingType.Forge, "Lò rèn", 2, 45, 50, new Color(0.7f, 0.35f, 0.25f)),
         new BuildingSpec(BuildingType.Clinic, "Phòng khám", 2, 50, 80, new Color(0.9f, 0.4f, 0.4f)),
         new BuildingSpec(BuildingType.School, "Trường học", 2, 50, 60, new Color(0.9f, 0.75f, 0.2f)),
@@ -67,14 +67,15 @@ public static class BuildMenuSetup
     private static readonly (string label, BuildingType[] types)[] Categories =
     {
         ("Nhà ở", new[] { BuildingType.Tent, BuildingType.House, BuildingType.LargeHouse }),
-        ("Sản xuất", new[] { BuildingType.LumberCamp, BuildingType.Mine, BuildingType.CoalStore, BuildingType.Furnace, BuildingType.Forge }),
+        ("Sản xuất", new[] { BuildingType.LumberCamp, BuildingType.Mine, BuildingType.CoalStore, BuildingType.Forge }),
         // Vườn thuốc gộp vào Farm (click Farm -> trồng thuốc); HerbFarm giữ lại cho save cũ
         ("Nông nghiệp", new[] { BuildingType.Farm }),
         ("Hạ tầng", new[]
         {
-            BuildingType.Road, BuildingType.CityHall, BuildingType.Clinic, BuildingType.School, BuildingType.GuardPost,
-            BuildingType.QuarantineWard, BuildingType.WaterWell, BuildingType.Campfire
-        })
+            BuildingType.CityHall, BuildingType.Clinic, BuildingType.School, BuildingType.GuardPost,
+            BuildingType.QuarantineWard, BuildingType.WaterWell, BuildingType.Campfire, BuildingType.Furnace
+        }),
+        ("Trang trí", new[] { BuildingType.Road })
         // Xe goòng gộp vào Mỏ (art của Mỏ đã có xe); CoalCart giữ lại cho save cũ
     };
 

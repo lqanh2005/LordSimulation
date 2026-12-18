@@ -74,6 +74,7 @@ public static class RoadNetwork
         && type != BuildingType.Road
         && type != BuildingType.CityHall
         && type != BuildingType.Campfire      // chỗ vô gia cư tụ tập, dựng tạm ở đâu cũng được
+        && type != BuildingType.Furnace       // Lò sưởi: bản nâng cấp của Lửa trại
         && !BuildingEffectRules.IsDecoration(type);
 
     /// <summary>

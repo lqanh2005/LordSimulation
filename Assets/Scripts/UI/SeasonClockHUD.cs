@@ -20,6 +20,7 @@ public class SeasonClockHUD : MonoBehaviour
     [Header("Kiểu mockup: \"Mùa Xuân, Năm 1\" + thanh tiến trình mùa")]
     [SerializeField] private Image seasonProgressFill;     // Image Filled ngang, 0..1 trong 3 tháng của mùa
     [SerializeField] private TMP_Text txtSeasonAndYear;    // "Mùa Xuân, Năm 1"
+    [SerializeField] private TMP_Text txtMonth;            // "Tháng 3" (dòng nhỏ dưới tên mùa, HUD V2)
     [Tooltip("Icon mặt trời — đổi màu theo vòng ngày–đêm. Để trống thì tự tìm con tên Icon_Season")]
     [SerializeField] private Image sunIcon;
     private bool sunIconSearched;
@@ -127,6 +128,10 @@ public class SeasonClockHUD : MonoBehaviour
 
         if (txtSeasonAndYear != null)
             txtSeasonAndYear.text = $"Mùa {seasonName}, Năm {year}";
+
+        // Không đếm ngày (1 tháng = 1 vòng ngày - đêm) -> dòng phụ ghi tháng
+        if (txtMonth != null)
+            txtMonth.text = $"Tháng {month}";
 
         if (txtMonthAndYear != null)
         {

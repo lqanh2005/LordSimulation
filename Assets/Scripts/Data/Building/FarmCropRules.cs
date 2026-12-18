@@ -1,5 +1,5 @@
 /// <summary>
-/// Ruộng của Farm: đất trống đổi theo mùa; khi trồng Lúa/Thuốc thì lớn dần qua 4 giai đoạn,
+/// Ruộng của Farm: đất trống đổi theo mùa; khi trồng Lúa (lương thực) / Cây thuốc (thảo dược) thì lớn dần qua 4 giai đoạn,
 /// chín xong tự thu hoạch và gieo lại vụ mới cùng loại.
 /// </summary>
 public static class FarmCropRules
@@ -41,8 +41,8 @@ public static class FarmCropRules
                 perWorker = ResidentProductionRules.FarmFoodPerWorker;
                 return true;
             case CropType.Drug:
-                resource = ResourceType.Medicine;
-                perWorker = ResidentProductionRules.HerbFarmMedicinePerWorker;
+                resource = ResourceType.Herb;
+                perWorker = ResidentProductionRules.HerbFarmHerbPerWorker;
                 return true;
             default:
                 resource = ResourceType.None;

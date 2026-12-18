@@ -9,10 +9,10 @@ using UnityEngine.UI;
 public static class RuntimeUIKit
 {
     // Màu dự phòng khi chưa có Resources/UISkin.asset (theo palette mockup).
-    public static readonly Color PanelColor = new Color32(0x26, 0x24, 0x22, 0xF2);
-    public static readonly Color ButtonColor = new Color32(0x22, 0x22, 0x22, 0xFF);
-    public static readonly Color ActiveButtonColor = new Color32(0x8D, 0x61, 0x00, 0xFF);
-    public static readonly Color DangerButtonColor = new Color32(0xA6, 0x38, 0x38, 0xFF);
+    public static readonly Color PanelColor = new Color32(0xED, 0xF0, 0xE3, 0xF5);
+    public static readonly Color ButtonColor = new Color32(0xFA, 0xF9, 0xF1, 0xFF);
+    public static readonly Color ActiveButtonColor = new Color32(0x43, 0x8C, 0x50, 0xFF);
+    public static readonly Color DangerButtonColor = new Color32(0xB3, 0x39, 0x1B, 0xFF);
     public static readonly Color TextColor = UISkin.Cream;
     public static readonly Color SubTextColor = UISkin.Tan;
 
@@ -28,7 +28,7 @@ public static class RuntimeUIKit
             image.color = PanelColor;
     }
 
-    /// <summary>Nền nút: thường = tối viền vàng, Active = vàng đậm, Danger = đỏ.</summary>
+    /// <summary>Nền nút: thường = kem viền xanh xám, Active = xanh lá, Danger = đỏ. Chữ trong nút đổi màu theo nền.</summary>
     public static void SetButtonStyle(Image image, ButtonStyle style)
     {
         if (image == null)
@@ -43,9 +43,17 @@ public static class RuntimeUIKit
         switch (style)
         {
             case ButtonStyle.Active: UISkin.SetSliced(image, skin.fillGold, Color.white); break;
-            case ButtonStyle.Danger: UISkin.SetSliced(image, skin.fillWhite, DangerButtonColor); break;
+            case ButtonStyle.Danger:
+                if (skin.dangerButton != null) UISkin.SetSliced(image, skin.dangerButton, Color.white);
+                else UISkin.SetSliced(image, skin.fillWhite, DangerButtonColor);
+                break;
             default: UISkin.SetSliced(image, skin.boxGold, Color.white); break;
         }
+
+        // Nền xanh / đỏ -> chữ trắng; nền kem -> chữ nâu
+        Color label = style == ButtonStyle.Normal ? TextColor : UISkin.OnAccent;
+        foreach (TMP_Text t in image.GetComponentsInChildren<TMP_Text>(true))
+            t.color = label;
     }
 
     public static Canvas FindHudCanvas()
@@ -152,7 +160,8 @@ public static class RuntimeUIKit
     /// <summary>Header: tiêu đề + nút X.</summary>
     public static TextMeshProUGUI CreateHeader(Transform panel, UnityEngine.Events.UnityAction onClose)
     {
-        RectTransform header = CreateRow(panel, "Header", 26f);
+        // Cao 32 (không phải 26): Noto Serif 20pt cao ~27px, hàng thấp hơn thì TMP (Ellipsis) ẩn cả dòng tiêu đề
+        RectTransform header = CreateRow(panel, "Header", 32f);
         header.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
         TextMeshProUGUI title = CreateText(header, "Title", 20f, FontStyles.Normal, TextAlignmentOptions.Left);
         UISkin.StyleText(title, UISkin.GoldBright, true);
@@ -179,20 +188,24 @@ public static class RuntimeUIKit
     public const float InfoPopupScale = 1.3f;
 
     /// <summary>
-    /// Gọi sau khi dựng xong popup thông tin: phóng to theo InfoPopupScale rồi neo cố định ở góc phải dưới canvas.
+    /// Gọi sau khi dựng xong popup thông tin: phóng to theo InfoPopupScale rồi neo cố định ở góc trái, ngay dưới
+    /// nút Cổng thành / Bản đồ và cột thông báo (mockup HUD V2). Popup mọc xuống dưới.
     /// Phóng bằng cách tăng kích thước thật (cỡ chữ, chiều cao hàng, lề) chứ không dùng localScale,
     /// để chữ được dựng đúng cỡ và viền sprite 9-slice không bị kéo giãn mờ.
-    /// Lề mặc định khớp HUD 1920x1080: thẳng cột nút bên phải, ngang đáy thanh xây dựng.
     /// </summary>
-    public static void SetupInfoPopup(RectTransform panel, float rightMargin = 33f, float bottomMargin = 28f)
+    public static void SetupInfoPopup(RectTransform panel, float leftMargin = InfoPopupLeft, float topMargin = InfoPopupTop)
     {
         if (panel == null)
             return;
         ScaleLayout(panel, InfoPopupScale);
-        panel.anchorMin = panel.anchorMax = new Vector2(1f, 0f);
-        panel.pivot = new Vector2(1f, 0f);
-        panel.anchoredPosition = new Vector2(-rightMargin, bottomMargin);
+        panel.anchorMin = panel.anchorMax = new Vector2(0f, 1f);
+        panel.pivot = new Vector2(0f, 1f);
+        panel.anchoredPosition = new Vector2(leftMargin, -topMargin);
     }
+
+    /// <summary>Lề trái / trên của popup thông tin trên canvas 1920x1080 (mockup HUD V2).</summary>
+    public const float InfoPopupLeft = 26f;
+    public const float InfoPopupTop = 330f;   // dưới tối đa 3 thông báo (y 160 + 3 x 56); mockup vẽ 2 thông báo nên đặt 285
 
     /// <summary>Nhân mọi kích thước layout (rộng/cao, lề, khoảng cách, cỡ chữ) trong cây UI với hệ số s.</summary>
     public static void ScaleLayout(RectTransform root, float s)

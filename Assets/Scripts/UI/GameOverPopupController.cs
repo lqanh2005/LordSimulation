@@ -8,8 +8,9 @@ using UnityEngine.UI;
 /// Popup kết thúc ván: dùng chung cho THẤT BẠI (Game Over) và CHIẾN THẮNG.
 /// - Thua: Chơi lại / Tải bản lưu / Về menu.
 /// - Thắng: Tiếp tục chơi / Chơi lại / Về menu.
+/// Prefab: Popups/GameOverPopupController.prefab (sinh sẵn đầu màn chơi để nghe GameOver / Victory).
 /// </summary>
-public class GameOverPopupController : MonoBehaviour
+public class GameOverPopupController : BasePopup
 {
     private const float ButtonStep = 88f;
     private const float WindowBottomPadding = 30f;
@@ -17,9 +18,7 @@ public class GameOverPopupController : MonoBehaviour
     [Header("Tham Chiếu")]
     [SerializeField] private SaveLoadManager saveLoadManager;
 
-    [Header("Popup")]
-    [SerializeField] private GameObject root;
-    [SerializeField] private RectTransform window;
+    [Header("Nội dung")]
     [SerializeField] private TMP_Text txtTitle;
     [SerializeField] private TMP_Text txtReason;
     [SerializeField] private TMP_Text txtStats;
@@ -37,17 +36,13 @@ public class GameOverPopupController : MonoBehaviour
 
     private readonly List<Button> _visibleButtons = new List<Button>(4);
 
-    public bool IsOpen => UIPopupAnim.IsVisible(root);
-
-    private void Awake()
+    protected override void Awake()
     {
+        base.Awake();
         if (btnContinue != null) btnContinue.onClick.AddListener(ContinuePlaying);
         if (btnRestart != null) btnRestart.onClick.AddListener(Restart);
         if (btnLoad != null) btnLoad.onClick.AddListener(LoadLastSave);
         if (btnMainMenu != null) btnMainMenu.onClick.AddListener(GoToMainMenu);
-
-        if (root != null)
-            root.SetActive(false);
     }
 
     private void OnEnable()
@@ -79,7 +74,7 @@ public class GameOverPopupController : MonoBehaviour
     private void OnLoadCompleted(object param)
     {
         if (IsOpen)
-            root.SetActive(false);
+            HideImmediate();
     }
 
     public void ShowGameOver(in GameOverPayload payload)
@@ -116,8 +111,7 @@ public class GameOverPopupController : MonoBehaviour
         if (root == null)
             return false;
 
-        transform.SetAsLastSibling();
-        UIPopupAnim.Show(root);
+        Show();
         return true;
     }
 
@@ -167,8 +161,7 @@ public class GameOverPopupController : MonoBehaviour
 
     public void ContinuePlaying()
     {
-        if (root != null)
-            UIPopupAnim.Hide(root);
+        Hide();
 
         if (GamePlayController.Instance != null)
             GamePlayController.Instance.ContinueAfterVictory();

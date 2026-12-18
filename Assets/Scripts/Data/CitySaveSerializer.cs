@@ -4,7 +4,7 @@ using System.IO;
 public static class CitySaveSerializer
 {
     private const string FILE_MAGIC = "CITYSAVE";
-    public const int SaveVersion = 16;   // v10: quarantineMonths · v11: thirstMonths · v12: GDD v0.3 (tuổi nén, miễn dịch, Reputation 0–100, thuế nhập thành) · v13: gia đình, note, Gate Clerk · v14: lương, thuế thu nhập, nợ lương · v15: giá thị trường, tin đồn, báo trước bão tuyết · v16: Lệnh khẩn cấp
+    public const int SaveVersion = 17;   // v10: quarantineMonths · v11: thirstMonths · v12: GDD v0.3 (tuổi nén, miễn dịch, Reputation 0–100, thuế nhập thành) · v13: gia đình, note, Gate Clerk · v14: lương, thuế thu nhập, nợ lương · v15: giá thị trường, tin đồn, báo trước bão tuyết · v16: Lệnh khẩn cấp · v17: kho Thảo dược
 
     public static void ValidateSaveCounts(
         int residentCount, int residentCapacity,
@@ -134,6 +134,9 @@ public static class CitySaveSerializer
 
         // 15. Lệnh khẩn cấp (v16+)
         EmergencyOrders.State.Write(writer);
+
+        // 16. Kho Thảo dược (v17+)
+        writer.Write(globalData.stockHerb);
     }
 
     // --- ĐỌC TOÀN BỘ GAME (LOAD) ---
@@ -295,6 +298,9 @@ public static class CitySaveSerializer
 
         // 15. Lệnh khẩn cấp (v16+) — save cũ: chưa dùng lệnh nào
         EmergencyOrders.State = version >= 16 ? EmergencyState.Read(reader) : new EmergencyState();
+
+        // 16. Kho Thảo dược (v17+) — save cũ: kho trống
+        globalData.stockHerb = version >= 17 ? reader.ReadInt32() : 0;
     }
 
     /// <summary>Save trước v12: Reputation thang −50..100 (bắt đầu 0) -> 0..100 (bắt đầu 50); Miasma cũ là mức khí độc, không phải số vùng.</summary>

@@ -10,6 +10,7 @@ public class MusicManager : MonoBehaviour
     public const string PrefMaster = "audio.master";
     public const string PrefMusic = "audio.music";
     public const string PrefSfx = "audio.sfx";
+    public const string PrefAmbient = "audio.ambient";   // âm môi trường (Cài đặt > Âm thanh)
 
     public static MusicManager Instance { get; private set; }
 
@@ -64,6 +65,7 @@ public class MusicManager : MonoBehaviour
     public static float MasterVolume => PlayerPrefs.GetFloat(PrefMaster, 1f);
     public static float MusicVolume => PlayerPrefs.GetFloat(PrefMusic, 0.7f);
     public static float SfxVolume => PlayerPrefs.GetFloat(PrefSfx, 0.8f);
+    public static float AmbientVolume => PlayerPrefs.GetFloat(PrefAmbient, 0.7f);
 
     private void Awake()
     {
@@ -158,7 +160,7 @@ public class MusicManager : MonoBehaviour
             if (!_wantAmbient || _ambient == null)
                 return;
             _ambient.clip = handle.Result;
-            _ambient.volume = MusicVolume * ambientVolume;
+            _ambient.volume = AmbientVolume * ambientVolume;
             _ambient.Play();
         };
     }
@@ -174,7 +176,7 @@ public class MusicManager : MonoBehaviour
         if (_music != null && _target == null)
             _music.volume = MusicVolume;
         if (_ambient != null)
-            _ambient.volume = MusicVolume * ambientVolume;
+            _ambient.volume = AmbientVolume * ambientVolume;
     }
 
     private void OnMonthChanged(object param)

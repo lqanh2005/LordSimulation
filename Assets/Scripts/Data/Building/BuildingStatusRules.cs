@@ -51,6 +51,33 @@ public static class BuildingStatusRules
             return BuildingStatusLevel.Stopped;
         }
 
+        // Lửa trại (gỗ) / Lò sưởi (than): chỉ đốt mùa đông, không cần người trông
+        if (BuildingEffectRules.IsHeater(type))
+        {
+            bool fireplace = type == BuildingType.Furnace;
+            int fuel = fireplace ? BuildingEffectRules.FireplaceCoalPerMonth : BuildingEffectRules.CampfireWoodPerMonth;
+            int people = fireplace ? BuildingEffectRules.FireplaceWarmPeople : BuildingEffectRules.CampfireWarmPeople;
+            string fuelName = fireplace ? "than" : "gỗ";
+            int stock = fireplace ? global.stockCoal : global.stockWood;
+            if (global.CurrentSeason != SeasonType.Winter)
+            {
+                reason = $"Chờ mùa đông - đốt {fuel} {fuelName}/tháng, sưởi {people} người";
+                return BuildingStatusLevel.Ok;
+            }
+            if (stock <= 0)
+            {
+                reason = $"Hết {fuelName} - không sưởi được";
+                return BuildingStatusLevel.Stopped;
+            }
+            if (stock < fuel)
+            {
+                reason = $"Thiếu {fuelName} - chỉ sưởi được một phần";
+                return BuildingStatusLevel.Limited;
+            }
+            reason = $"Đang sưởi {people} người (đốt {fuel} {fuelName}/tháng)";
+            return BuildingStatusLevel.Ok;
+        }
+
         if (b.maxWorkers > 0 && b.currentWorkers == 0)
         {
             ProfessionType need = ResidentAssignmentRules.GetProfessionForWorkplace(type);
@@ -59,7 +86,17 @@ public static class BuildingStatusRules
             return BuildingStatusLevel.Stopped;
         }
 
-        if (ResidentProductionRules.TryGetInput(type, out ResourceType input, out _)
+        // Phòng khám hết thảo dược vẫn chữa bệnh, chỉ không bào chế thêm thuốc
+        if (type == BuildingType.Clinic && global.stockHerb <= 0)
+        {
+            reason = global.stockMedicine <= 0
+                ? "Hết thuốc và thảo dược - chữa bệnh kém hiệu quả"
+                : "Thiếu thảo dược - không bào chế được thuốc";
+            return BuildingStatusLevel.Limited;
+        }
+
+        if (type != BuildingType.Clinic
+            && ResidentProductionRules.TryGetInput(type, out ResourceType input, out _)
             && ResidentProductionRules.GetStock(in global, input) <= 0)
         {
             reason = $"Không hoạt động - thiếu {MerchantManager.GetResourceName(input).ToLowerInvariant()}";

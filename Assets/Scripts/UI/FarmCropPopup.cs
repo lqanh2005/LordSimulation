@@ -5,34 +5,33 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// Popup nhỏ ở góc phải dưới màn hình khi click Farm: chọn trồng Lúa hoặc Cây thuốc.
-/// UI tự dựng lúc chạy dưới canvas HUD nên không cần chỉnh scene.
+/// Popup nhỏ ở góc trái (dưới cột thông báo) khi click Farm: chọn trồng Lúa hoặc Cây thuốc.
+/// Prefab: Popups/FarmCropPopup.prefab (sinh sẵn đầu màn chơi để nghe click vào công trình).
 /// </summary>
-public class FarmCropPopup : MonoBehaviour
+public class FarmCropPopup : BasePopup
 {
-    private static readonly Vector2 PanelSize = new Vector2(RuntimeUIKit.InfoPopupWidth, 230f);
+    [Header("Nông trại")]
+    [SerializeField] private Button btnClose;
+    [SerializeField] private TextMeshProUGUI title;
+    [SerializeField] private TextMeshProUGUI status;
+    [SerializeField] private Image riceButton;
+    [SerializeField] private Image drugButton;
+    [SerializeField] private Image pauseButton;
+    [SerializeField] private TextMeshProUGUI pauseLabel;
 
     private PlacementManager placement;
-    private Canvas canvas;
-    private RectTransform panel;
-    private TextMeshProUGUI title;
-    private TextMeshProUGUI status;
-    private Image riceButton;
-    private Image drugButton;
-    private Image pauseButton;
-    private TextMeshProUGUI pauseLabel;
 
     private ushort farmId;
     private int openedFrame = -1;
     private bool clickedOutside;
 
-    public static void EnsureInstance(PlacementManager placement)
+    protected override void Awake()
     {
-        if (FindFirstObjectByType<FarmCropPopup>() != null)
-            return;
-
-        GameObject go = new GameObject("FarmCropPopup");
-        go.AddComponent<FarmCropPopup>().placement = placement;
+        base.Awake();
+        if (btnClose != null) btnClose.onClick.AddListener(Hide);
+        riceButton.GetComponent<Button>().onClick.AddListener(() => Plant(CropType.Rice));
+        drugButton.GetComponent<Button>().onClick.AddListener(() => Plant(CropType.Drug));
+        pauseButton.GetComponent<Button>().onClick.AddListener(TogglePause);
     }
 
     private void OnEnable()
@@ -78,22 +77,15 @@ public class FarmCropPopup : MonoBehaviour
         clickedOutside = false;
     }
 
-    public bool IsOpen => panel != null && panel.gameObject.activeSelf;
-
     private void OnBuildingClicked(object param)
     {
         if (!(param is ushort id) || !TryGetFarm(id, out _))
             return;
 
-        EnsureUI();
-        if (panel == null)
-            return;
-
         farmId = id;
         openedFrame = Time.frameCount;
         clickedOutside = false;
-        panel.gameObject.SetActive(true);
-        panel.SetAsLastSibling();
+        Show();
         Refresh();
     }
 
@@ -116,12 +108,6 @@ public class FarmCropPopup : MonoBehaviour
         placement.RefreshFarmVisual(farmId);
         GameEvents.Post(EventID.FarmCropChanged, farmId);
         Refresh();
-    }
-
-    public void Hide()
-    {
-        if (panel != null)
-            panel.gameObject.SetActive(false);
     }
 
     private bool TryGetFarm(ushort id, out int index)
@@ -203,76 +189,6 @@ public class FarmCropPopup : MonoBehaviour
             NoticeLevel.Info, "toggle:" + farm.buildingID);
         Refresh();
     }
-
-    // ==========================================
-    // DỰNG UI
-    // ==========================================
-
-    private void EnsureUI()
-    {
-        if (panel != null)
-            return;
-
-        canvas = FindHudCanvas();
-        if (canvas == null)
-            return;
-
-
-        GameObject panelGo = new GameObject("FarmCropPanel", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup));
-        panel = (RectTransform)panelGo.transform;
-        panel.SetParent(canvas.transform, false);
-        panel.sizeDelta = PanelSize;
-        RuntimeUIKit.StylePanel(panelGo.GetComponent<Image>());
-
-        VerticalLayoutGroup layout = panelGo.GetComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset(18, 18, 14, 18);
-        layout.spacing = 6f;
-        layout.childControlWidth = true;
-        layout.childControlHeight = true;
-        layout.childForceExpandWidth = true;
-        layout.childForceExpandHeight = false;
-
-        title = RuntimeUIKit.CreateHeader(panel, Hide);
-
-        status = CreateText(panel, "Status", 16f, FontStyles.Normal, TextAlignmentOptions.Left);
-        status.gameObject.AddComponent<LayoutElement>().preferredHeight = 104f;
-
-        RectTransform buttons = CreateRow(panel, "Buttons", 36f);
-        riceButton = CreateButton(buttons, "Rice", "Trồng lúa", () => Plant(CropType.Rice));
-        drugButton = CreateButton(buttons, "Drug", "Trồng thuốc", () => Plant(CropType.Drug));
-
-        RectTransform controls = CreateRow(panel, "Controls", 30f);
-        pauseButton = CreateButton(controls, "Pause", "Tạm dừng", TogglePause);
-        pauseLabel = pauseButton.GetComponentInChildren<TextMeshProUGUI>();
-
-        RuntimeUIKit.SetupInfoPopup(panel);
-        panelGo.SetActive(false);
-    }
-
-    private static Canvas FindHudCanvas()
-    {
-        GameObject hud = GameObject.Find("GameplayHUD");
-        Canvas found = hud != null ? hud.GetComponentInParent<Canvas>() : null;
-        if (found != null)
-            return found.rootCanvas;
-
-        foreach (Canvas c in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
-        {
-            if (c.isRootCanvas && c.renderMode == RenderMode.ScreenSpaceOverlay)
-                return c;
-        }
-
-        return null;
-    }
-
-    private static RectTransform CreateRow(Transform parent, string name, float height)
-        => RuntimeUIKit.CreateRow(parent, name, height);
-
-    private static TextMeshProUGUI CreateText(Transform parent, string name, float size, FontStyles style, TextAlignmentOptions align)
-        => RuntimeUIKit.CreateText(parent, name, size, style, align);
-
-    private static Image CreateButton(Transform parent, string name, string label, UnityEngine.Events.UnityAction onClick)
-        => RuntimeUIKit.CreateButton(parent, name, label, onClick);
 
     private static void RequestResidentReassign()
     {

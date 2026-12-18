@@ -3,42 +3,69 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Cửa sổ Ngân khố (GDD v0.3 mục 6.4): ba đòn bẩy — mức lương, thuế thu nhập (cần Tòa thị chính = Tax Office),
-/// chính sách hộ thiếu tiền (cấp phát / cắt khẩu phần) — và dòng tiền tháng gần nhất. Mở bằng cách bấm vào số Vàng trên HUD.
-/// Đổi mức lương / thuế có hiệu lực từ tháng sau.
+/// Cửa sổ Ngân khố (GDD v0.3 mục 6.4) theo bố cục Mockup_Tax (778x570): dải đường dẫn, danh sách bên trái
+/// (Mức lương / Thuế thu nhập / Hộ thiếu tiền ăn / Dòng tiền tháng trước), bên phải là mức hiện tại với nút − / +
+/// hoặc báo cáo dòng tiền. Thuế thu nhập cần Tòa thị chính (= Tax Office). Đổi mức lương / thuế có hiệu lực từ tháng sau.
+/// Mở bằng cách bấm vào số Vàng trên HUD. Prefab: Popups/TreasuryWindow.prefab.
 /// </summary>
-public static class TreasuryWindow
+public class TreasuryWindow : BasePopup
 {
-    private static UIWidgets.Window _window;
-    private static TextMeshProUGUI _wageLabel, _taxLabel, _policyLabel, _report;
+    private enum Lever { Wage = 0, IncomeTax = 1, Feed = 2, Report = 3 }
 
-    public static bool IsOpen => _window != null && _window.overlay != null && UIPopupAnim.IsVisible(_window.overlay.gameObject);
+    private static readonly string[] LeverNames = { "Mức lương", "Thuế thu nhập", "Hộ thiếu tiền ăn", "Dòng tiền tháng trước" };
+    private static readonly Color ItemNormal = new Color32(0xFB, 0xFA, 0xF2, 0xFF);
+    private static readonly Color ItemSelected = new Color32(0xBF, 0xD3, 0xB4, 0xFF);
 
-    public static void Toggle()
-    {
-        if (IsOpen) Close();
-        else Open();
-    }
+    [Header("Ngân khố")]
+    [SerializeField] private Button btnClose;
+    [SerializeField] private TextMeshProUGUI txtBreadcrumb;
+    [SerializeField] private Button[] items;            // theo thứ tự enum Lever
 
-    public static void Open()
-    {
-        if (!EnsureUI())
-            return;
-        UIPopupAnim.Show(_window.overlay.gameObject);
-        _window.overlay.SetAsLastSibling();
-        Refresh();
-    }
+    [Header("Đòn bẩy")]
+    [SerializeField] private GameObject leverPanel;
+    [SerializeField] private Image imgLeverIcon;
+    [SerializeField] private Sprite[] leverIcons;      // theo thứ tự enum Lever
+    [SerializeField] private TextMeshProUGUI txtLeverLabel;
+    [SerializeField] private TextMeshProUGUI txtLeverValue;
+    [SerializeField] private TextMeshProUGUI txtLeverSub;
+    [SerializeField] private Button btnMinus;
+    [SerializeField] private Button btnPlus;
+    [SerializeField] private TextMeshProUGUI txtRange;
+    [SerializeField] private TextMeshProUGUI txtHint;
 
-    public static void Close()
-    {
-        if (_window != null && _window.overlay != null)
-            UIPopupAnim.Hide(_window.overlay.gameObject);
-    }
+    [Header("Báo cáo")]
+    [SerializeField] private GameObject reportPanel;
+    [SerializeField] private TextMeshProUGUI txtReport;
+
+    private Lever _selected = Lever.Wage;
+
+    /// <summary>Mở cửa sổ (dùng làm hành động của thông báo).</summary>
+    public static void Open() => PopupManager.Show<TreasuryWindow>();
 
     public static void RefreshIfOpen()
     {
-        if (IsOpen)
-            Refresh();
+        TreasuryWindow popup = PopupManager.Find<TreasuryWindow>();
+        if (popup != null && popup.IsOpen)
+            popup.Refresh();
+    }
+
+    protected override void Awake()
+    {
+        base.Awake();
+        if (btnClose != null) btnClose.onClick.AddListener(Hide);
+        if (btnMinus != null) btnMinus.onClick.AddListener(() => Step(-1));
+        if (btnPlus != null) btnPlus.onClick.AddListener(() => Step(+1));
+        for (int i = 0; items != null && i < items.Length; i++)
+        {
+            Lever lever = (Lever)i;
+            items[i].onClick.AddListener(() => Select(lever));
+        }
+    }
+
+    public override void Show()
+    {
+        base.Show();
+        Refresh();
     }
 
     private static GlobalSystemManager Global =>
@@ -46,54 +73,107 @@ public static class TreasuryWindow
             ? GamePlayController.Instance.playerContain.globalSystemManager
             : null;
 
-    private static void CycleWage()
+    private void Select(Lever lever)
     {
-        GlobalSystemManager g = Global;
-        if (g == null) return;
-        g.SetPendingWage((WageLevel)(((int)g.GetGlobalDataRef().pendingWageLevel + 1) % 5));
+        _selected = lever;
         Refresh();
     }
 
-    private static void CycleIncomeTax()
+    /// <summary>Nút − / +: đổi mức của đòn bẩy đang chọn một bậc (không vòng lại).</summary>
+    private void Step(int delta)
     {
         GlobalSystemManager g = Global;
         if (g == null) return;
-        g.SetPendingIncomeTax((EntryTaxLevel)(((int)g.GetGlobalDataRef().pendingIncomeTaxLevel + 1) % 5));
+        ref GlobalSystemData d = ref g.GetGlobalDataRef();
+        switch (_selected)
+        {
+            case Lever.Wage:
+                g.SetPendingWage((WageLevel)Mathf.Clamp((int)d.pendingWageLevel + delta, 0, 4));
+                break;
+            case Lever.IncomeTax:
+                g.SetPendingIncomeTax((EntryTaxLevel)Mathf.Clamp((int)d.pendingIncomeTaxLevel + delta, 0, 4));
+                break;
+            case Lever.Feed:
+                g.SetFeedPolicy(delta > 0 ? FeedPolicy.CutRations : FeedPolicy.Subsidize);
+                break;
+        }
         Refresh();
     }
 
-    private static void TogglePolicy()
+    private void Refresh()
     {
         GlobalSystemManager g = Global;
-        if (g == null) return;
-        g.SetFeedPolicy(g.GetGlobalDataRef().feedPolicy == FeedPolicy.Subsidize ? FeedPolicy.CutRations : FeedPolicy.Subsidize);
-        Refresh();
-    }
-
-    private static void Refresh()
-    {
-        GlobalSystemManager g = Global;
-        if (g == null || _wageLabel == null)
+        if (g == null || txtLeverValue == null)
             return;
         ref GlobalSystemData d = ref g.GetGlobalDataRef();
 
-        string wage = $"Mức lương: <b>{EconomyRules.WageLabel(d.wageLevel)}</b> (×{EconomyRules.GetWageMultiplier(d.wageLevel):0.##})";
-        if (d.pendingWageLevel != d.wageLevel)
-            wage += $" → <color=#FFD77E>{EconomyRules.WageLabel(d.pendingWageLevel)} từ tháng sau</color>";
-        _wageLabel.text = wage;
+        for (int i = 0; items != null && i < items.Length; i++)
+            ((Image)items[i].targetGraphic).color = i == (int)_selected ? ItemSelected : ItemNormal;
+        txtBreadcrumb.text = "SỔ THU CHI / " + LeverNames[(int)_selected].ToUpperInvariant();
 
-        bool taxOffice = g.CurrentBuildingEffects.hasTaxOffice;
-        string tax = $"Thuế thu nhập: <b>{StabilityRules.EntryTaxLabel(d.incomeTaxLevel)}</b> ({StabilityRules.GetEntryTaxPercent(d.incomeTaxLevel):0}% lương)";
-        if (d.pendingIncomeTaxLevel != d.incomeTaxLevel)
-            tax += $" → <color=#FFD77E>{StabilityRules.EntryTaxLabel(d.pendingIncomeTaxLevel)} từ tháng sau</color>";
-        if (!taxOffice)
-            tax += "\n<size=85%><color=#E86A5A>Chưa thu được - cần xây Tòa thị chính</color></size>";
-        _taxLabel.text = tax;
+        bool report = _selected == Lever.Report;
+        leverPanel.SetActive(!report);
+        reportPanel.SetActive(report);
+        if (report)
+        {
+            txtReport.text = BuildReport(in d);
+            return;
+        }
 
-        _policyLabel.text = d.feedPolicy == FeedPolicy.Subsidize
-            ? "Hộ thiếu tiền ăn: <b>Cấp phát</b> <size=85%>(vẫn cho ăn, thành chịu lỗ)</size>"
-            : "Hộ thiếu tiền ăn: <b><color=#E86A5A>Cắt khẩu phần</color></b> <size=85%>(hộ đó bị đói)</size>";
+        if (leverIcons != null && (int)_selected < leverIcons.Length)
+            imgLeverIcon.sprite = leverIcons[(int)_selected];
+        txtLeverLabel.text = LeverNames[(int)_selected] + " hiện tại";
 
+        const string pendingColor = "#9A6A12";
+        switch (_selected)
+        {
+            case Lever.Wage:
+            {
+                txtLeverValue.text = EconomyRules.WageLabel(d.wageLevel);
+                string sub = $"×{EconomyRules.GetWageMultiplier(d.wageLevel):0.##} lương theo nghề";
+                if (d.pendingWageLevel != d.wageLevel)
+                    sub += $"\n<color={pendingColor}>→ {EconomyRules.WageLabel(d.pendingWageLevel)} từ tháng sau</color>";
+                txtLeverSub.text = sub;
+                txtRange.text = $"{EconomyRules.WageLabel(WageLevel.VeryLow)} - {EconomyRules.WageLabel(WageLevel.VeryHigh)}";
+                txtHint.text = "Lương cao: dân vui, làm tốt hơn nhưng thành tốn hơn.";
+                SetSteppers((int)d.pendingWageLevel, 4);
+                break;
+            }
+            case Lever.IncomeTax:
+            {
+                txtLeverValue.text = StabilityRules.EntryTaxLabel(d.incomeTaxLevel);
+                string sub = $"{StabilityRules.GetEntryTaxPercent(d.incomeTaxLevel):0}% lương";
+                if (d.pendingIncomeTaxLevel != d.incomeTaxLevel)
+                    sub += $"\n<color={pendingColor}>→ {StabilityRules.EntryTaxLabel(d.pendingIncomeTaxLevel)} từ tháng sau</color>";
+                txtLeverSub.text = sub;
+                txtRange.text = $"{StabilityRules.EntryTaxLabel(EntryTaxLevel.Exempt)} - {StabilityRules.EntryTaxLabel(EntryTaxLevel.Harsh)}";
+                txtHint.text = g.CurrentBuildingEffects.hasTaxOffice
+                    ? "Thuế cao hơn: thu nhiều vàng nhưng dân bất mãn, hộ dễ thiếu tiền."
+                    : "<color=#B8432C>Chưa thu được - cần xây Tòa thị chính.</color>";
+                SetSteppers((int)d.pendingIncomeTaxLevel, 4);
+                break;
+            }
+            default:
+            {
+                bool subsidize = d.feedPolicy == FeedPolicy.Subsidize;
+                txtLeverValue.text = subsidize ? "Cấp phát" : "<color=#B8432C>Cắt khẩu phần</color>";
+                txtLeverSub.text = subsidize ? "Vẫn cho ăn, thành chịu lỗ" : "Hộ thiếu tiền bị đói";
+                txtRange.text = "Cấp phát - Cắt khẩu phần";
+                txtHint.text = "Áp dụng khi hộ không đủ tiền ăn / sưởi sau khi đã tiêu hết Tài sản.";
+                SetSteppers(subsidize ? 0 : 1, 1);
+                break;
+            }
+        }
+    }
+
+    private void SetSteppers(int value, int max)
+    {
+        btnMinus.interactable = value > 0;
+        btnPlus.interactable = value < max;
+    }
+
+    private static string BuildReport(in GlobalSystemData d)
+    {
         EconomyReport r = EconomySystem.LastReport;
         var sb = new System.Text.StringBuilder(768);
         // GDD 6.6: giá thả nổi theo thị trường + sự kiện; người chơi không tự đặt giá
@@ -102,60 +182,25 @@ public static class TreasuryWindow
           .Append(MarketSystem.DescribePrice(ResourceType.Coal, in d)).Append("   ")
           .Append(MarketSystem.DescribePrice(ResourceType.Wood, in d)).Append('\n');
         if (d.marketActiveEvent != MarketEventType.None)
-            sb.Append("<color=#FFD77E>").Append(MarketSystem.EventLabel(d.marketActiveEvent)).Append(": còn ").Append(d.marketActiveMonths).Append(" tháng</color>\n");
+            sb.Append("<color=#9A6A12>").Append(MarketSystem.EventLabel(d.marketActiveEvent)).Append(": còn ").Append(d.marketActiveMonths).Append(" tháng</color>\n");
         if (d.marketPendingEvent != MarketEventType.None && d.marketPendingInMonths <= 1)
-            sb.Append("<color=#FFD77E>Sắp tới: ").Append(MarketSystem.EventLabel(d.marketPendingEvent)).Append("</color>\n");
+            sb.Append("<color=#9A6A12>Sắp tới: ").Append(MarketSystem.EventLabel(d.marketPendingEvent)).Append("</color>\n");
         if (d.blizzardForecast)
-            sb.Append("<color=#E86A5A>Dự báo bão tuyết tháng sau: than, gỗ ×2</color>\n");
+            sb.Append("<color=#B8432C>Dự báo bão tuyết tháng sau: than, gỗ ×2</color>\n");
         sb.Append("Tiền ăn ").Append(EconomySystem.LastFoodFee.ToString("0.#")).Append("/người · sưởi ")
           .Append(EconomySystem.LastHeatFee.ToString("0.#")).Append("/người (mùa đông)\n\n");
         sb.Append("<b>Tháng trước</b>\n");
-        sb.Append("Trả lương: <color=#E86A5A>−").Append(r.wagesPaid).Append("</color>");
+        sb.Append("Trả lương: <color=#B8432C>−").Append(r.wagesPaid).Append("</color>");
         if (r.wagesPaid < r.wagesDue) sb.Append(" / cần ").Append(r.wagesDue);
         sb.Append('\n');
-        sb.Append("Thuế thu nhập: <color=#5CCB6A>+").Append(r.incomeTax).Append("</color>\n");
-        sb.Append("Hộ trả tiền ăn + sưởi: <color=#5CCB6A>+").Append(r.householdFees).Append("</color>\n");
-        if (r.subsidy > 0) sb.Append("Cấp phát cho hộ thiếu tiền: <color=#E86A5A>−").Append(r.subsidy).Append("</color>\n");
-        sb.Append("Kho vàng thay đổi: ").Append(r.netGold >= 0 ? "<color=#5CCB6A>+" : "<color=#E86A5A>").Append(r.netGold).Append("</color>\n");
-        if (r.totalDebt > 0) sb.Append("<color=#E86A5A>Nợ lương còn lại: ").Append(r.totalDebt).Append(" vàng</color>\n");
-        if (r.strikers > 0) sb.Append("<color=#E86A5A>Đang đình công: ").Append(Mathf.RoundToInt(r.strikeRate * 100f)).Append("% lao động</color>\n");
-        if (r.cutHouseholds > 0) sb.Append("<color=#E86A5A>Hộ bị cắt khẩu phần: ").Append(r.cutHouseholds).Append("</color>\n");
-        sb.Append("\n<size=85%><i>Lương ròng dân để dành thành Tài sản. Lương cao: dân vui, làm tốt hơn nhưng thành tốn hơn. ")
-          .Append("Thuế cao: thu nhiều vàng nhưng dân bất mãn, hộ dễ thiếu tiền.</i></size>");
-        _report.text = sb.ToString();
-    }
-
-    private static bool EnsureUI()
-    {
-        if (_window != null && _window.overlay != null)
-            return true;
-
-        Canvas canvas = RuntimeUIKit.FindHudCanvas();
-        if (canvas == null)
-            return false;
-
-        _window = UIWidgets.CreateWindow(canvas.transform, "TreasuryWindow", new Vector2(620f, 680f), "Ngân khố", Close, 48f);
-
-        _wageLabel = Lever(_window.frame, "Btn_Wage", 100f, CycleWage);
-        _taxLabel = Lever(_window.frame, "Btn_IncomeTax", 170f, CycleIncomeTax);
-        _policyLabel = Lever(_window.frame, "Btn_Policy", 240f, TogglePolicy);
-
-        _report = UIWidgets.Text(_window.frame, "Txt_Report", "", 16f, UISkin.Cream, TextAlignmentOptions.TopLeft);
-        _report.textWrappingMode = TextWrappingModes.Normal;
-        _report.overflowMode = TextOverflowModes.Overflow;
-        UIWidgets.TopLeft(_report.rectTransform, 50f, 310f, 520f, 330f);
-
-        _window.overlay.gameObject.SetActive(false);
-        return true;
-    }
-
-    private static TextMeshProUGUI Lever(RectTransform parent, string name, float y, UnityEngine.Events.UnityAction onClick)
-    {
-        Button button = UIWidgets.BoxButton(parent, name, "", 16f, onClick, false);
-        UIWidgets.TopLeft((RectTransform)button.transform, 50f, y, 520f, 58f);
-        TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>();
-        label.alignment = TextAlignmentOptions.Left;
-        label.textWrappingMode = TextWrappingModes.Normal;
-        return label;
+        sb.Append("Thuế thu nhập: <color=#2F7A3E>+").Append(r.incomeTax).Append("</color>\n");
+        sb.Append("Hộ trả tiền ăn + sưởi: <color=#2F7A3E>+").Append(r.householdFees).Append("</color>\n");
+        if (r.subsidy > 0) sb.Append("Cấp phát cho hộ thiếu tiền: <color=#B8432C>−").Append(r.subsidy).Append("</color>\n");
+        sb.Append("Kho vàng thay đổi: ").Append(r.netGold >= 0 ? "<color=#2F7A3E>+" : "<color=#B8432C>").Append(r.netGold).Append("</color>\n");
+        if (r.totalDebt > 0) sb.Append("<color=#B8432C>Nợ lương còn lại: ").Append(r.totalDebt).Append(" vàng</color>\n");
+        if (r.strikers > 0) sb.Append("<color=#B8432C>Đang đình công: ").Append(Mathf.RoundToInt(r.strikeRate * 100f)).Append("% lao động</color>\n");
+        if (r.cutHouseholds > 0) sb.Append("<color=#B8432C>Hộ bị cắt khẩu phần: ").Append(r.cutHouseholds).Append("</color>\n");
+        sb.Append("\n<size=85%><i>Lương ròng dân để dành thành Tài sản.</i></size>");
+        return sb.ToString();
     }
 }

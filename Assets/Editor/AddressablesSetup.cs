@@ -7,7 +7,9 @@ using UnityEngine;
 
 /// <summary>
 /// Tạo / cập nhật group Addressables cho dữ liệu nạp theo nhu cầu:
-///  - UI:    UISkin (+ sprite HUD nó tham chiếu), ảnh nền Cổng (nạp khi mở Cổng, giải phóng khi đóng)
+///  - UI:    UISkin (+ sprite HUD nó tham chiếu), ảnh nền Cổng (nạp khi mở Cổng, giải phóng khi đóng),
+///           popup prefab Assets/Prefabs/UI/Popups/*.prefab (address "Popup/&lt;tên&gt;", PopupManager nạp) - chung group
+///           với UISkin để sprite không bị nhân đôi sang bundle khác
 ///  - Music: mỗi bài một bundle riêng (PackSeparately) để nạp mùa nào chỉ tải bài đó
 /// Address lấy từ GameAssets. Chạy lại an toàn. Build game sẽ tự build Addressables (BuildWithPlayer).
 /// </summary>
@@ -37,7 +39,8 @@ public static class AddressablesSetup
 
         AddressableAssetGroup ui = EnsureGroup(settings, UIGroup, BundledAssetGroupSchema.BundlePackingMode.PackTogether);
         AddEntry(settings, ui, UISkinSetup.SkinPath, GameAssets.UISkinKey);
-        AddEntry(settings, ui, "Assets/UI/Gate/Back_Gate.png", GameAssets.GateBackgroundKey);
+        AddEntry(settings, ui, "Assets/UI/Generated/FilteringResidentMockup.png", GameAssets.GateBackgroundKey);   // ảnh nền màn Cổng (18/12/2026)
+        AddPopupEntries(settings, ui);
 
         AddressableAssetGroup music = EnsureGroup(settings, MusicGroup, BundledAssetGroupSchema.BundlePackingMode.PackSeparately);
         RemoveStaleMusicEntries(settings, music);
@@ -51,6 +54,30 @@ public static class AddressablesSetup
         AssetDatabase.SaveAssets();
         ClearOldMusicReferences();
         Debug.Log("[Addressables] Đã cấu hình group UI + Music.");
+    }
+
+    /// <summary>Chỉ đăng ký popup prefab (Tools/LordSimulation/Popups/Build All gọi sau khi dựng prefab).</summary>
+    public static void SetupPopupGroup()
+    {
+        AddressableAssetSettings settings = AddressableAssetSettingsDefaultObject.GetSettings(true);
+        AddressableAssetGroup ui = EnsureGroup(settings, UIGroup, BundledAssetGroupSchema.BundlePackingMode.PackTogether);
+        AddPopupEntries(settings, ui);
+        settings.SetDirty(AddressableAssetSettings.ModificationEvent.BatchModification, null, true, true);
+        AssetDatabase.SaveAssets();
+    }
+
+    private static void AddPopupEntries(AddressableAssetSettings settings, AddressableAssetGroup group)
+    {
+        if (!AssetDatabase.IsValidFolder(PopupPrefabBuilder.Folder))
+            return;
+        int count = 0;
+        foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { PopupPrefabBuilder.Folder }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            AddEntry(settings, group, path, PopupManager.KeyPrefix + System.IO.Path.GetFileNameWithoutExtension(path));
+            count++;
+        }
+        Debug.Log($"[Addressables] Đã đăng ký {count} popup prefab (address {PopupManager.KeyPrefix}<tên>).");
     }
 
     private static AddressableAssetGroup EnsureGroup(AddressableAssetSettings settings, string name, BundledAssetGroupSchema.BundlePackingMode packing)

@@ -6,7 +6,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class EdictPopupController : MonoBehaviour
+public class EdictPopupController : BasePopup
 {
     [Serializable]
     public struct ActionPreset
@@ -58,7 +58,7 @@ public class EdictPopupController : MonoBehaviour
         new ActionPreset("Tăng sản xuất lương thực", RuleActionType.BoostProduction, (float)BuildingType.Farm, 20f),
         new ActionPreset("Tăng khai thác gỗ", RuleActionType.BoostProduction, (float)BuildingType.LumberCamp, 20f),
         new ActionPreset("Tăng khai thác mỏ", RuleActionType.BoostProduction, (float)BuildingType.Mine, 20f),
-        new ActionPreset("Tăng bào chế thuốc", RuleActionType.BoostProduction, (float)BuildingType.Furnace, 20f),
+        new ActionPreset("Tăng bào chế thuốc", RuleActionType.BoostProduction, (float)BuildingType.Clinic, 20f),
         new ActionPreset("Trợ cấp dân chúng", RuleActionType.ModifyGoldMonthly, -50f),
         new ActionPreset("Củng cố uy tín", RuleActionType.ModifyReputation, 5f),
         new ActionPreset("Cho vào", RuleActionType.ImmigrationAdmit),
@@ -75,8 +75,9 @@ public class EdictPopupController : MonoBehaviour
     private LogicalLink pendingLink = LogicalLink.AND;
     private bool initialized;
 
-    private void Awake()
+    protected override void Awake()
     {
+        base.Awake();
         Initialize();
     }
 
@@ -91,10 +92,9 @@ public class EdictPopupController : MonoBehaviour
         GameEvents.Unlisten(EventID.EdictsChanged, OnEdictsChanged);
     }
 
-    public void Show()
+    public override void Show()
     {
-        UIPopupAnim.Show(gameObject);
-        transform.SetAsLastSibling();
+        base.Show();
         Initialize();
 
         edictManager = HUDLocator.ResolveEdictManager(edictManager);
@@ -105,18 +105,7 @@ public class EdictPopupController : MonoBehaviour
         RefreshRuleList();
     }
 
-    public void Hide()
-    {
-        UIPopupAnim.Hide(gameObject);
-    }
 
-    public void Toggle()
-    {
-        if (UIPopupAnim.IsVisible(gameObject))
-            Hide();
-        else
-            Show();
-    }
 
     private void Initialize()
     {
@@ -179,7 +168,8 @@ public class EdictPopupController : MonoBehaviour
 
     private void OnEdictsChanged(object param)
     {
-        RefreshRuleList();
+        if (IsOpen)
+            RefreshRuleList();
     }
 
     private const string ElseLabel = "Ngược lại";
@@ -256,6 +246,7 @@ public class EdictPopupController : MonoBehaviour
         if (skin != null && button.targetGraphic is Image image && skin.fillGold != null)
         {
             UISkin.SetSliced(image, selected ? skin.fillGold : skin.boxGold, Color.white);
+            UISkin.SetLabelOnAccent(button, selected);
             return;
         }
         button.targetGraphic.color = selected ? linkSelectedColor : linkNormalColor;
@@ -372,6 +363,7 @@ public class EdictPopupController : MonoBehaviour
         ResetForm();
         SetStatus($"Đã kích hoạt: {preset.label}", successColor);
         RefreshRuleList();
+        ConfirmDialog.Success("Đã kích hoạt sắc lệnh");   // Mockup_RuleDone
     }
 
     private void ResetForm()
@@ -451,6 +443,11 @@ public class EdictPopupController : MonoBehaviour
 
         if (txtEmpty != null)
             txtEmpty.gameObject.SetActive(count == 0);
+
+        // Dải đường dẫn trên cùng (mockup V2): "02 / 03 sắc lệnh"
+        Transform countText = transform.Find("Window/Breadcrumb/Txt_Count");
+        if (countText != null && countText.TryGetComponent(out TMP_Text txtCount))
+            txtCount.text = $"{count:00} / {EdictManager.RuleLimit:00} sắc lệnh";
     }
 
     private void OnToggleRule(ushort ruleId)
@@ -489,8 +486,12 @@ public class EdictPopupController : MonoBehaviour
             details.Append(tab >= 0 ? text.Substring(tab + 1) : text).Append('\n');
         }
 
-        // GDD 8.4: hiện ngoặc tự động để thấy rõ rule được hiểu thế nào (AND tính trước OR)
-        if (count > 1)
+        // GDD 8.4: hiện ngoặc tự động để thấy rõ rule được hiểu thế nào (AND tính trước OR).
+        // Chỉ toàn VÀ thì không có gì phải giải thích -> bỏ dòng này cho thẻ gọn
+        bool hasOr = false;
+        for (int i = 1; i < count; i++)
+            hasOr |= rule.conditions[i].link == LogicalLink.OR;
+        if (hasOr)
         {
             links.Append("Hiểu là\n");
             details.Append("<size=85%><i>").Append(EdictRuleCatalog.DescribeLogic(in rule)).Append("</i></size>\n");

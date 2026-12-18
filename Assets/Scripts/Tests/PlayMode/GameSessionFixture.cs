@@ -163,6 +163,22 @@ public abstract class GameSessionFixture
         onDone(id);
     }
 
+    /// <summary>
+    /// Xây nhà tới khi không còn ai vô gia cư (ván mới chưa có nhà). Người vô gia cư không đốt than sưởi trong kho,
+    /// nên test về sưởi ấm trong nhà phải cho mọi người có nhà trước.
+    /// </summary>
+    protected IEnumerator HouseEveryone()
+    {
+        for (int i = 0; i < 6 && Contain.residentManager.GetHomelessShare() > 0f; i++)
+        {
+            yield return BuildAndComplete(BuildingType.House, _ => { });
+            Contain.residentManager.RequestReassign();
+            yield return null;
+            yield return null;
+        }
+        Assert.AreEqual(0f, Contain.residentManager.GetHomelessShare(), "Vẫn còn người vô gia cư");
+    }
+
     /// <summary>Chỉ số cư dân có residentID lớn nhất (người vừa được nhận vào).</summary>
     protected int NewestResidentIndex()
     {

@@ -2,39 +2,43 @@ using System.Text;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 /// <summary>
-/// Click trái vào cư dân -> popup cố định ở góc phải dưới màn hình hiện tên, tuổi, nghề, sức khỏe, hạnh phúc, nhà, nơi làm.
-/// UI tự dựng lúc chạy dưới canvas HUD.
+/// Click trái vào cư dân -> popup cố định ở góc trái (dưới cột thông báo) hiện tên, tuổi, nghề, sức khỏe, hạnh phúc, nhà, nơi làm.
+/// Prefab: Popups/ResidentInfoPopup.prefab (sinh sẵn đầu màn chơi để bắt click vào cư dân).
 /// </summary>
-public class ResidentInfoPopup : MonoBehaviour
+public class ResidentInfoPopup : BasePopup
 {
     private const float RefreshInterval = 0.25f;
 
     /// <summary>Frame gần nhất click trúng cư dân — popup công trình bỏ qua click này.</summary>
     public static int LastPickFrame { get; private set; } = -1;
 
+    [Header("Cư dân")]
+    [SerializeField] private Button btnClose;
+    [SerializeField] private TextMeshProUGUI txtTitle;
+    [SerializeField] private TextMeshProUGUI txtBody;
+
     private PlacementManager _placement;
     private ResidentManager _residents;
-    private Canvas _canvas;
-    private RectTransform _panel;
-    private TextMeshProUGUI _title;
-    private TextMeshProUGUI _body;
     private readonly StringBuilder _sb = new StringBuilder(256);
 
     private ResidentBase _target;
     private int _targetResidentId = -1;
     private float _nextRefresh;
 
-    public bool IsOpen => _panel != null && _panel.gameObject.activeSelf;
-
-    public static void EnsureInstance(PlacementManager placement)
+    protected override void Awake()
     {
-        if (FindFirstObjectByType<ResidentInfoPopup>() != null)
-            return;
+        base.Awake();
+        if (btnClose != null)
+            btnClose.onClick.AddListener(Hide);
+    }
 
-        GameObject go = new GameObject("ResidentInfoPopup");
-        go.AddComponent<ResidentInfoPopup>()._placement = placement;
+    private void Start()
+    {
+        if (_placement == null)
+            _placement = FindFirstObjectByType<PlacementManager>();
     }
 
     private void OnEnable()
@@ -161,24 +165,21 @@ public class ResidentInfoPopup : MonoBehaviour
     private void Open(ResidentBase view)
     {
         ResidentManager manager = ResolveResidents();
-        EnsureUI();
-        if (_panel == null || manager == null)
+        if (manager == null)
             return;
 
         _target = view;
         _targetResidentId = manager.GetResidentRef(view.DataIndex).residentID;
-        _panel.gameObject.SetActive(true);
-        _panel.SetAsLastSibling();
+        Show();
         Refresh();
-        UnityEngine.UI.LayoutRebuilder.ForceRebuildLayoutImmediate(_panel);
+        LayoutRebuilder.ForceRebuildLayoutImmediate(window);
     }
 
-    public void Hide()
+    public override void Hide()
     {
         _target = null;
         _targetResidentId = -1;
-        if (_panel != null)
-            _panel.gameObject.SetActive(false);
+        base.Hide();
     }
 
     private void Refresh()
@@ -188,7 +189,7 @@ public class ResidentInfoPopup : MonoBehaviour
             return;
 
         ref ResidentData r = ref ResolveResidents().GetResidentRef(_target.DataIndex);
-        _title.text = NameDatabase.GetFullName(r.firstNameID, r.lastNameID);
+        txtTitle.text = NameDatabase.GetFullName(r.firstNameID, r.lastNameID);
 
         _sb.Clear();
         _sb.Append("Tuổi: <b>").Append(r.age).Append("</b> (").Append(GetAgeGroupName(r.GetAgeGroup())).Append(") · ")
@@ -196,7 +197,7 @@ public class ResidentInfoPopup : MonoBehaviour
         _sb.Append("Nghề: <b>").Append(GetProfessionName(r.professionType)).Append("</b>\n");
         _sb.Append("Sức khỏe: ").Append(DescribeHealth(in r)).Append('\n');
         _sb.Append("Hạnh phúc: ").Append(ColorPercent(r.happiness)).Append('\n');
-        _sb.Append("Nhà ở: ").Append(DescribeBuilding(r.assignedHouseID, "<color=#E86A5A>Vô gia cư</color>")).Append('\n');
+        _sb.Append("Nhà ở: ").Append(DescribeBuilding(r.assignedHouseID, "<color=#B8432C>Vô gia cư</color>")).Append('\n');
         bool isClerk = GamePlayController.Instance != null && GamePlayController.Instance.playerContain != null
             && GamePlayController.Instance.playerContain.globalSystemManager != null
             && GamePlayController.Instance.playerContain.globalSystemManager.GetGlobalDataRef().gateClerkResidentID == r.residentID;
@@ -208,7 +209,7 @@ public class ResidentInfoPopup : MonoBehaviour
 
         if (r.hungerMonths > 0 || r.coldMonths > 0 || r.thirstMonths > 0)
         {
-            _sb.Append("<color=#E86A5A>");
+            _sb.Append("<color=#B8432C>");
             bool first = true;
             AppendNeed(ref first, "Đói", r.hungerMonths);
             AppendNeed(ref first, "Khát", r.thirstMonths);
@@ -220,7 +221,7 @@ public class ResidentInfoPopup : MonoBehaviour
            .Append(" · Bền ").Append(r.endurance)
            .Append(" · Trí ").Append(r.intellect).Append("</size>");
 
-        _body.text = _sb.ToString();
+        txtBody.text = _sb.ToString();
     }
 
     private void AppendNeed(ref bool first, string label, byte months)
@@ -238,13 +239,13 @@ public class ResidentInfoPopup : MonoBehaviour
         switch (r.healthStatus)
         {
             case HealthStatus.Incubating:
-                return "<color=#F0C24B>Ủ bệnh</color>";
+                return "<color=#9A6A12>Ủ bệnh</color>";
             case HealthStatus.ActiveInfected:
-                return $"<color=#E86A5A>Đang bệnh - {GetDiseaseName(r.diseaseType)} ({r.bodyTemperature:0.0}°C)</color>";
+                return $"<color=#B8432C>Đang bệnh - {GetDiseaseName(r.diseaseType)} ({r.bodyTemperature:0.0}°C)</color>";
             case HealthStatus.Treated:
-                return "<color=#6FB3E8>Đang điều trị</color>";
+                return "<color=#2F6FA8>Đang điều trị</color>";
             default:
-                return "<color=#5CCB6A>Khỏe mạnh</color>";
+                return "<color=#2F7A3E>Khỏe mạnh</color>";
         }
     }
 
@@ -296,27 +297,6 @@ public class ResidentInfoPopup : MonoBehaviour
         AgeGroupType.Elderly => "Người già",
         _ => "Người lớn"
     };
-
-    // ==========================================
-    // DỰNG UI
-    // ==========================================
-
-    private void EnsureUI()
-    {
-        if (_panel != null)
-            return;
-
-        _canvas = RuntimeUIKit.FindHudCanvas();
-        if (_canvas == null)
-            return;
-
-        _panel = RuntimeUIKit.CreatePanel(_canvas.transform, "ResidentInfoPanel", RuntimeUIKit.InfoPopupWidth);
-        _title = RuntimeUIKit.CreateHeader(_panel, Hide);
-        _body = RuntimeUIKit.CreateText(_panel, "Body", 16f, FontStyles.Normal, TextAlignmentOptions.TopLeft);
-        _body.lineSpacing = 4f;
-        RuntimeUIKit.SetupInfoPopup(_panel);
-        _panel.gameObject.SetActive(false);
-    }
 
     private ResidentManager ResolveResidents()
     {

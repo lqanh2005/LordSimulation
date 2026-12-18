@@ -20,15 +20,9 @@ public class GameHotkeys : MonoBehaviour
 {
     private PlacementManager _placement;
     private GameSpeedHUDController _speedHud;
-    private PauseMenuController _pauseMenu;
     private BuildMenuController _buildMenu;
-    private ResearchTreePopupController _research;
-    private EdictPopupController _edicts;
-    private ImmigrationPopupUI _immigrationUi;
-    private ResidentInfoPopup _residentPopup;
-    private BuildingInfoPopup _buildingPopup;
-    private FarmCropPopup _farmPopup;
-    private MerchantPopup _merchantPopup;
+    // Popup prefab: tra qua PopupManager mỗi lần dùng (popup sinh lúc cần, đổi scene thì sinh lại)
+    private static PauseMenuController PauseMenu => PopupManager.Find<PauseMenuController>();
     private bool _quickSaving;
     private int _soundTestStep;
 
@@ -60,8 +54,9 @@ public class GameHotkeys : MonoBehaviour
     {
         ResolveAll();
         // Esc do hotkeys điều phối để đóng cửa sổ trước khi mở Pause Menu
-        if (_pauseMenu != null)
-            _pauseMenu.ToggleWithEscape = false;
+        PauseMenuController pause = PopupManager.Get<PauseMenuController>();
+        if (pause != null)
+            pause.ToggleWithEscape = false;
     }
 
     private void OnEnable()
@@ -104,8 +99,8 @@ public class GameHotkeys : MonoBehaviour
         if (kb.deleteKey.wasPressedThisFrame && _placement != null) _placement.ToggleDemolish();
         if (kb.gKey.wasPressedThisFrame) ToggleGate();
         if (kb.hKey.wasPressedThisFrame) FocusCityHall();
-        if (kb.tKey.wasPressedThisFrame) ToggleExclusive(_research != null ? _research.gameObject : null, () => _research.Toggle());
-        if (kb.eKey.wasPressedThisFrame) ToggleExclusive(_edicts != null ? _edicts.gameObject : null, () => _edicts.Toggle());
+        if (kb.tKey.wasPressedThisFrame) ToggleExclusive<ResearchTreePopupController>();
+        if (kb.eKey.wasPressedThisFrame) ToggleExclusive<EdictPopupController>();
 
         HandleBuildCategoryKeys(kb);
 
@@ -138,33 +133,15 @@ public class GameHotkeys : MonoBehaviour
         if (_placement != null && (_placement.isPlacing || _placement.IsDemolishing))
             return;
 
-        if (ConfirmDialog.IsOpen)
-        {
-            ConfirmDialog.Close();
+        // Hộp thoại / cửa sổ mở chồng lên Pause đóng trước, rồi tới chính Pause
+        if (CloseIfOpen<ConfirmDialog>() || CloseIfOpen<SaveLoadWindow>() || CloseIfOpen<NoticeWindow>()
+            || CloseIfOpen<LetterWindow>() || CloseIfOpen<MailWindow>() || CloseIfOpen<SettingsPopup>())
             return;
-        }
 
-        if (SaveLoadWindow.IsOpen)
+        PauseMenuController pause = PauseMenu;
+        if (pause != null && pause.IsOpen)
         {
-            SaveLoadWindow.Close();
-            return;
-        }
-
-        if (NoticeWindow.IsOpen)
-        {
-            NoticeWindow.Close();
-            return;
-        }
-
-        if (SettingsPopup.AnyOpen)
-        {
-            SettingsPopup.CloseIfOpen();
-            return;
-        }
-
-        if (_pauseMenu != null && _pauseMenu.IsOpen)
-        {
-            _pauseMenu.Resume();
+            pause.Resume();
             return;
         }
 
@@ -172,23 +149,29 @@ public class GameHotkeys : MonoBehaviour
             return;
 
         GamePlayController gameplay = GamePlayController.Instance;
-        if (_pauseMenu != null && gameplay != null && gameplay.IsIn(GamePlayStateID.Playing))
-            _pauseMenu.Show();
+        if (gameplay != null && gameplay.IsIn(GamePlayStateID.Playing))
+            PopupManager.Show<PauseMenuController>();
     }
 
     /// <summary>Đóng cửa sổ trên cùng (popup nhỏ trước, cửa sổ lớn sau). Trả về true nếu đã đóng.</summary>
     private bool CloseTopWindow()
     {
-        if (_residentPopup != null && _residentPopup.IsOpen) { _residentPopup.Hide(); return true; }
-        if (_buildingPopup != null && _buildingPopup.IsOpen) { _buildingPopup.Hide(); return true; }
-        if (_farmPopup != null && _farmPopup.IsOpen) { _farmPopup.Hide(); return true; }
-        if (_immigrationUi != null && _immigrationUi.IsOpen) { _immigrationUi.Hide(); return true; }
-        if (_merchantPopup != null && _merchantPopup.IsOpen) { _merchantPopup.Hide(); return true; }
-        if (_research != null && UIPopupAnim.IsVisible(_research.gameObject)) { _research.Hide(); return true; }
-        if (_edicts != null && UIPopupAnim.IsVisible(_edicts.gameObject)) { _edicts.Hide(); return true; }
-        if (TreasuryWindow.IsOpen) { TreasuryWindow.Close(); return true; }
+        if (CloseIfOpen<ResidentInfoPopup>() || CloseIfOpen<BuildingInfoPopup>() || CloseIfOpen<FarmCropPopup>()
+            || CloseIfOpen<ImmigrationPopupUI>() || CloseIfOpen<MerchantPopup>()
+            || CloseIfOpen<ResearchTreePopupController>() || CloseIfOpen<EdictPopupController>()
+            || CloseIfOpen<TreasuryWindow>() || CloseIfOpen<StorageWindow>())
+            return true;
         if (_buildMenu != null && _buildMenu.IsOpen) { _buildMenu.Close(); return true; }
         return false;
+    }
+
+    private static bool CloseIfOpen<T>() where T : BasePopup
+    {
+        T popup = PopupManager.Find<T>();
+        if (popup == null || !popup.IsOpen)
+            return false;
+        popup.Hide();
+        return true;
     }
 
     // ==========================================
@@ -270,11 +253,8 @@ public class GameHotkeys : MonoBehaviour
 
     private void ToggleGate()
     {
-        if (_immigrationUi != null && _immigrationUi.IsOpen)
-        {
-            _immigrationUi.Hide();
+        if (CloseIfOpen<ImmigrationPopupUI>())
             return;
-        }
 
         PlayerContain contain = FindFirstObjectByType<PlayerContain>();
         ImmigrationManager immigration = contain != null ? contain.immigrationManager : null;
@@ -285,27 +265,22 @@ public class GameHotkeys : MonoBehaviour
 
         CloseLargeWindows();
         immigration.OpenInspection();
-        if (_immigrationUi == null)
-            _immigrationUi = FindFirstObjectByType<ImmigrationPopupUI>(FindObjectsInactive.Include);
     }
 
     /// <summary>Bật/tắt một cửa sổ lớn, đóng các cửa sổ lớn khác để không chồng nhau.</summary>
-    private void ToggleExclusive(GameObject window, System.Action toggle)
+    private static void ToggleExclusive<T>() where T : BasePopup
     {
-        if (window == null)
-            return;
-
-        if (!UIPopupAnim.IsVisible(window))
+        if (!PopupManager.IsOpen<T>())
             CloseLargeWindows();
-        toggle();
+        PopupManager.Toggle<T>();
     }
 
-    private void CloseLargeWindows()
+    private static void CloseLargeWindows()
     {
-        if (_research != null && UIPopupAnim.IsVisible(_research.gameObject)) _research.Hide();
-        if (_edicts != null && UIPopupAnim.IsVisible(_edicts.gameObject)) _edicts.Hide();
-        if (_immigrationUi != null && _immigrationUi.IsOpen) _immigrationUi.Hide();
-        if (_merchantPopup != null && _merchantPopup.IsOpen) _merchantPopup.Hide();
+        CloseIfOpen<ResearchTreePopupController>();
+        CloseIfOpen<EdictPopupController>();
+        CloseIfOpen<ImmigrationPopupUI>();
+        CloseIfOpen<MerchantPopup>();
     }
 
     private void HandleBuildCategoryKeys(Keyboard kb)
@@ -365,14 +340,6 @@ public class GameHotkeys : MonoBehaviour
     {
         if (_placement == null) _placement = FindFirstObjectByType<PlacementManager>();
         _speedHud = FindFirstObjectByType<GameSpeedHUDController>(FindObjectsInactive.Include);
-        _pauseMenu = FindFirstObjectByType<PauseMenuController>(FindObjectsInactive.Include);
         _buildMenu = FindFirstObjectByType<BuildMenuController>(FindObjectsInactive.Include);
-        _research = FindFirstObjectByType<ResearchTreePopupController>(FindObjectsInactive.Include);
-        _edicts = FindFirstObjectByType<EdictPopupController>(FindObjectsInactive.Include);
-        _immigrationUi = FindFirstObjectByType<ImmigrationPopupUI>(FindObjectsInactive.Include);
-        _residentPopup = FindFirstObjectByType<ResidentInfoPopup>();
-        _buildingPopup = FindFirstObjectByType<BuildingInfoPopup>();
-        _farmPopup = FindFirstObjectByType<FarmCropPopup>();
-        _merchantPopup = FindFirstObjectByType<MerchantPopup>();
     }
 }

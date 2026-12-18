@@ -5,41 +5,106 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
-/// Màn kiểm duyệt ở Cổng theo Gate_Mockup: nền cổng thành toàn màn hình, khung chân dung,
-/// thẻ tên + bảng hồ sơ, 3 nút Từ chối / Cho vào / Cách ly. UI dựng lúc chạy trên canvas riêng.
+/// Màn kiểm duyệt ở Cổng (bố cục ảnh mẫu 18/12/2026): nền cổng thành toàn màn hình; thẻ trái "Người di cư"
+/// (chân dung, số người đang chờ, nút Danh sách hàng chờ); thẻ phải "Hồ sơ người di cư" (tên hộ, dải
+/// "Hồ sơ cấp N • gợi ý", các dòng thông tin, danh sách Thành viên có nút Xem, dòng phán quyết + lý do sắc lệnh,
+/// 3 nút Từ chối / Cách ly / Cho vào). Prefab: Popups/ImmigrationPopupUI.prefab dựng bằng PopupPrefabBuilder
+/// (Canvas riêng sortingOrder 200, che cả HUD); ImmigrationManager.Init lấy qua PopupManager rồi Bind.
+/// Script chỉ đổi chữ và xếp vị trí các dòng có sẵn trong prefab theo số dòng cần hiện.
 /// </summary>
-public class ImmigrationPopupUI : MonoBehaviour
+public class ImmigrationPopupUI : BasePopup
 {
-    [SerializeField] private GameObject root;
-    [SerializeField] private TMP_Text titleText;      // tên người xin vào
-    [SerializeField] private TMP_Text bodyText;       // dòng gợi ý + "Vì sao" / thông báo khi trống
+    [Header("Cổng")]
+    [SerializeField] private TMP_Text titleText;      // "Nhà Evans"
+    [SerializeField] private TMP_Text bandText;       // "Hồ sơ cấp 0 • Duyệt thủ công"
+    [SerializeField] private TMP_Text bodyText;       // dòng phán quyết (xanh) + lý do sắc lệnh (xám)
     [SerializeField] private TMP_Text queueText;
-    private TMP_Text _entryTaxLabel;   // Nút chọn mức thuế nhập thành (GDD 6.4)
-    private TMP_Text _autoLogText;     // Gate Clerk + danh sách gia đình đã được rule xử lý
+    [SerializeField] private Button entryTaxButton;   // chọn mức thuế nhập thành (GDD 6.4)
+    [SerializeField] private TMP_Text entryTaxLabel;
+    [SerializeField] private TMP_Text autoLogText;    // Gate Clerk + danh sách gia đình đã được rule xử lý
     [SerializeField] private Button acceptButton;
     [SerializeField] private Button denyButton;
     [SerializeField] private Button quarantineButton;
-    [SerializeField] private Button closeButton;
+    [SerializeField] private Button closeButton;      // "Quay về thành"
+    [SerializeField] private Button[] extraCloseButtons;   // nút X trên hai thẻ
+    [SerializeField] private Image portrait;
+    [SerializeField] private Image background;        // ảnh nền cổng: nạp khi mở, giải phóng khi đóng (Addressables)
 
-    private const float RowStride = 34f;
-    private const int MaxRows = 10;
+    [Header("Dòng thông tin (Gia đình, Nguồn gốc, Tài sản, Chờ ngoài tường, Tin đồn)")]
+    [SerializeField] private RectTransform[] infoRows;
+    [SerializeField] private TMP_Text[] rowLabels;
+    [SerializeField] private TMP_Text[] rowValues;
+    [SerializeField] private Image[] rowIcons;
+    [SerializeField] private Sprite[] rowIconSprites;   // Gia đình, Nguồn gốc, Tài sản, Chờ ngoài tường, Tin đồn, Giai đoạn / tuổi, Nghề nghiệp, Ghi chú sức khỏe
+
+    [Header("Thành viên")]
+    [SerializeField] private TMP_Text membersHeader;
+    [SerializeField] private RectTransform[] memberRows;
+    [SerializeField] private Image[] memberBgs;
+    [SerializeField] private TMP_Text[] memberNames;
+    [SerializeField] private TMP_Text[] memberInfos;
+    [SerializeField] private Button[] memberViewButtons;
+
+    [Header("Chi tiết thành viên (bấm Xem)")]
+    [SerializeField] private GameObject memberDetailPanel;
+    [SerializeField] private TMP_Text detailTitle;       // "Thành viên · Anna"
+    [SerializeField] private TMP_Text[] detailValues;    // Tên, Giai đoạn / tuổi, Nghề nghiệp, Ghi chú sức khỏe
+    [SerializeField] private Image detailPortrait;
+    [SerializeField] private Button[] detailCloseButtons;   // X + "Quay lại hồ sơ"
+
+    [Header("Danh sách hàng chờ")]
+    [SerializeField] private Button queueListButton;
+    [SerializeField] private GameObject queueListPanel;
+    [SerializeField] private RectTransform queueListContent;
+    [SerializeField] private Button queueRowTemplate;
+
+    // Vùng đặt các dòng trong thẻ hồ sơ (toạ độ từ mép trên thẻ, màn 1920x1080)
+    public const float RowsTop = 168f;
+    public const float RowsBottom = 534f;
+    public const float MaxRowStride = 45f;
+    public const float RowGap = 5f;
+    public const float SectionHeaderHeight = 30f;
+    public const int MaxInfoRows = 7;   // người đi một mình: + Giai đoạn / tuổi, Nghề nghiệp, Ghi chú sức khỏe
+    public const int MaxMembers = 5;
+
+    private static readonly Color MemberBg = Color.white;
+    private static readonly Color MemberBgSelected = new Color32(0xDD, 0xEB, 0xD5, 0xFF);
 
     private ImmigrationManager _manager;
-    private bool _built;
-    private Image _portrait;
-    private Image _background;    // ảnh nền cổng: nạp khi mở, giải phóng khi đóng (Addressables)
-    private RectTransform _rowsRoot;
-    private readonly List<(TMP_Text label, TMP_Text value, Image line)> _rowViews = new List<(TMP_Text, TMP_Text, Image)>();
-    private readonly List<(string label, string value)> _rows = new List<(string, string)>();
+    private readonly List<(string label, string value, int icon)> _rows = new List<(string, string, int)>();
+    private readonly AgeGroupType[] _memberAges = new AgeGroupType[MaxMembers];
+    private readonly string[] _memberName = new string[MaxMembers];
+    private readonly string[] _memberStage = new string[MaxMembers];
+    private readonly string[] _memberJob = new string[MaxMembers];
+    private readonly string[] _memberHealth = new string[MaxMembers];
+    private int _memberCount;
+    private int _selectedMember;
+    private bool _alone;   // người đi một mình -> ẩn phần gia đình
+    private readonly List<Button> _queueRows = new List<Button>();
+
+    protected override void Awake()
+    {
+        base.Awake();
+        WireButtons();
+        if (queueListPanel != null)
+            queueListPanel.SetActive(false);
+        if (queueRowTemplate != null)
+            queueRowTemplate.gameObject.SetActive(false);
+        CloseMemberDetail();
+        UIPopupAnim anim = root != null ? root.GetComponent<UIPopupAnim>() : null;
+        if (anim != null)
+        {
+            anim.Hidden += ReleaseBackground;
+            anim.Hidden += () => SetGateTime(false);
+        }
+    }
 
     public void Bind(ImmigrationManager manager)
     {
         _manager = manager;
-        EnsureUi();
         Subscribe();
-        // Tắt thẳng, không chạy hiệu ứng đóng: nếu không màn Cổng vừa dựng sẽ loé lên lúc vào scene
-        if (root != null)
-            root.SetActive(false);
+        EnsureEventSystem();
+        HideImmediate();
     }
 
     private void OnEnable()
@@ -75,11 +140,12 @@ public class ImmigrationPopupUI : MonoBehaviour
         if (!IsOpen || _manager == null)
             return;
 
-        // Vẽ lại qua manager để giữ đủ dòng "Vì sao", thân nhiệt (Nhiệt kế) và kết quả thẩm vấn
         if (_manager.HasApplicants)
             _manager.RefreshCurrent();
         else
             ShowEmpty();
+        if (queueListPanel != null && queueListPanel.activeSelf)
+            RefreshQueueList();
     }
 
     private void OnPopulationOrResourcesChanged(object param)
@@ -90,75 +156,113 @@ public class ImmigrationPopupUI : MonoBehaviour
         if (!_manager.TryGetCurrent(out _))
             return;
         if (queueText != null)
-            queueText.text = FormatQueue(_manager.waitingCount);
+            queueText.text = FormatQueue(_manager.waitingCount, _manager.CountFamilies());
     }
 
     /// <summary>
-    /// GDD v0.3 mục 4.1–4.3: thẻ hồ sơ của cả gia đình — dữ liệu từng thành viên, dữ liệu cả nhà, và note
+    /// GDD v0.3 mục 4.1–4.3: thẻ hồ sơ của cả gia đình — dữ liệu cả nhà, từng thành viên và note
     /// (chỉ hiện khi có vấn đề, theo cấp hồ sơ). Phán quyết áp dụng cho cả nhà.
     /// </summary>
     public void ShowFamily(in ApplicantFamily family, RuleAction suggested, int waitingCount, int familyCount, string edictReason = null)
     {
-        EnsureUi();
-        UIPopupAnim.Show(root);
+        Show();
         SetGateTime(true);
         RefreshEntryTaxLabel();
         RefreshAutoLog();
-        root.transform.SetAsLastSibling();
         LoadBackground();
 
+        CloseMemberDetail();
         ref ResidentData head = ref family.Head;
+        // Người đi một mình: không có phần gia đình (dòng "Gia đình", mục Thành viên); thông tin của chính họ lên dòng hồ sơ
+        _alone = family.count <= 1;
+        string headName = NameDatabase.FirstNames[head.firstNameID % NameDatabase.FirstNames.Length];
         if (titleText != null)
-            titleText.text = $"Nhà {NameDatabase.GetLastName(head.lastNameID)}";
+            titleText.text = _alone
+                ? $"{headName} {NameDatabase.GetLastName(head.lastNameID)}"
+                : $"Nhà {NameDatabase.GetLastName(head.lastNameID)}";
         if (queueText != null)
             queueText.text = FormatQueue(waitingCount, familyCount);
+        if (bandText != null)
+        {
+            string verdict = suggested == RuleAction.ManualReview
+                ? "Duyệt thủ công"
+                : $"Gợi ý: {ImmigrationRules.ActionLabel(suggested)}";
+            bandText.text = $"Hồ sơ cấp {family.profileLevel} • {verdict}";
+        }
 
+        // ---- Dữ liệu từng người (dòng Thành viên + khung chi tiết) ----
+        _memberCount = Mathf.Min(family.count, MaxMembers);
+        string[] memberLine = new string[_memberCount];
+        for (int i = 0; i < _memberCount; i++)
+        {
+            ref ResidentData m = ref family[i];
+            _memberAges[i] = m.GetAgeGroup();
+            _memberName[i] = NameDatabase.FirstNames[m.firstNameID % NameDatabase.FirstNames.Length];
+            _memberStage[i] = $"{FamilyRules.AgeStageLabel(m.GetAgeGroup())} · {m.age}t";
+            _memberJob[i] = ResidentInfoPopup.GetProfessionName(m.professionType);
+            memberLine[i] = $"{_memberStage[i]} · {_memberJob[i]}";
+            NoteFlags notes = FamilyRules.GetVisibleNotes(in m, family.profileLevel);
+            if (notes != NoteFlags.None)
+                memberLine[i] += $" · <color=#B8432C>{FamilyRules.DescribeNotes(notes)}</color>";
+            // Ghi chú sức khỏe: có vấn đề thì đỏ; hồ sơ cấp 0 chưa thấy gì thì cần khám, cấp cao hơn thì "Không có"
+            _memberHealth[i] = notes != NoteFlags.None
+                ? $"<color=#B8432C>{FamilyRules.DescribeNotes(notes)}</color>"
+                : family.profileLevel >= FamilyRules.ProfileLevelExam ? "Không có" : "Cần Khám sơ bộ";
+        }
+        for (int i = 0; i < _memberCount; i++)
+        {
+            if (memberNames != null && i < memberNames.Length && memberNames[i] != null)
+                memberNames[i].text = _memberName[i];
+            if (memberInfos != null && i < memberInfos.Length && memberInfos[i] != null)
+                memberInfos[i].text = memberLine[i];
+        }
+
+        // ---- Dòng thông tin ----
         _rows.Clear();
-        int workers = FamilyRules.CountWorkers(in family);
-        _rows.Add(("Gia đình:", $"{family.count} người · {workers} làm được việc"));
-        _rows.Add(("Nguồn gốc:", ImmigrationRules.OriginLabel(head.originRegion)));
-        _rows.Add(("Tài sản:", family.profileLevel >= FamilyRules.ProfileLevelExam
+        if (_alone)
+        {
+            _rows.Add(("Giai đoạn / tuổi", _memberStage[0], 5));
+            _rows.Add(("Nghề nghiệp", _memberJob[0], 6));
+        }
+        else
+        {
+            int workers = FamilyRules.CountWorkers(in family);
+            _rows.Add(("Gia đình", $"{family.count} người · {workers} làm được việc", 0));
+        }
+        _rows.Add(("Nguồn gốc", ImmigrationRules.OriginLabel(head.originRegion), 1));
+        _rows.Add(("Tài sản", family.profileLevel >= FamilyRules.ProfileLevelExam
             ? $"{FamilyRules.TotalWealth(in family)} ({FamilyRules.WealthClassLabel(FamilyRules.GetWealthClass(in family))})"
-            : "<i>cần Khám sơ bộ</i>"));
+            : "Cần Khám sơ bộ", 2));
+        if (_alone)
+            _rows.Add(("Ghi chú sức khỏe", _memberHealth[0], 7));
         if (head.hungerMonths > 0)
-            _rows.Add(("Chờ ngoài tường:", $"<color=#E86A5A>{head.hungerMonths} tháng - đang đói</color>"));
+            _rows.Add(("Chờ ngoài tường", $"<color=#B8432C>{head.hungerMonths} tháng · đang đói</color>", 3));
         if ((FamilyRules.GetFamilyNotes(in family) & NoteFlags.MarketRumor) != 0)
         {
             GlobalSystemManager g = ResolveGlobal();
             string rumor = g != null ? MarketSystem.DescribeRumor(in g.GetGlobalDataRef()) : null;
             if (!string.IsNullOrEmpty(rumor))
-                _rows.Add(("Tin đồn:", $"<size=15><color=#FFD77E>{rumor}</color></size>"));
+                _rows.Add(("Tin đồn", $"<size=14><color=#9A6A12>{rumor}</color></size>", 4));
         }
 
-        for (int i = 0; i < family.count && _rows.Count < MaxRows; i++)
-        {
-            ref ResidentData m = ref family[i];
-            string info = $"{FamilyRules.AgeStageLabel(m.GetAgeGroup())} {m.age}t · {ResidentInfoPopup.GetProfessionName(m.professionType)}";
-            NoteFlags notes = FamilyRules.GetVisibleNotes(in m, family.profileLevel);
-            if (notes != NoteFlags.None)
-                info += $"\n<color=#E86A5A>{FamilyRules.DescribeNotes(notes)}</color>";
-            _rows.Add((NameDatabase.FirstNames[m.firstNameID % NameDatabase.FirstNames.Length] + ":", $"<size=15>{info}</size>"));
-        }
-        ShowRows();
+        _selectedMember = 0;
+        LayoutRows();
+        SelectMember(0);
 
+        // ---- Phán quyết + lý do ----
         if (bodyText != null)
         {
-            string text = suggested == RuleAction.ManualReview
-                ? "Duyệt thủ công: <color=#FFD77E>bạn quyết định cho cả nhà</color>"
-                : $"Gợi ý: <color=#FFD77E>{ImmigrationRules.ActionLabel(suggested)}</color> (cả nhà)";
-            if (!string.IsNullOrEmpty(edictReason))
-                text += $"\n<size=14><i>Vì sao: {edictReason}</i></size>";
+            string target = _alone ? "" : " cho cả nhà";
+            string verdict = suggested == RuleAction.ManualReview
+                ? $"Duyệt thủ công: bạn quyết định{target}."
+                : $"Gợi ý: {ImmigrationRules.ActionLabel(suggested)}{(_alone ? "" : " cả nhà")}.";
+            string text = $"<b><color=#2F7A3E>{verdict}</color></b>";
+            text += string.IsNullOrEmpty(edictReason)
+                ? $"\n<size=14><color=#7A7468>Chưa có sắc lệnh nhập cư áp dụng cho {(_alone ? "người này" : "hộ này")}.</color></size>"
+                : $"\n<size=14><color=#7A7468>Vì sao: {edictReason}</color></size>";
             if (EmergencyOrders.GateClosed)
-                text = $"<color=#E86A5A>Cổng đang đóng ({EmergencyOrders.State.gateClosedMonths} tháng) - chỉ có thể Từ chối</color>\n" + text;
+                text = $"<color=#B8432C>Cổng đang đóng ({EmergencyOrders.State.gateClosedMonths} tháng) - chỉ có thể Từ chối</color>\n" + text;
             bodyText.text = text;
-        }
-
-        UISkin skin = UISkin.Instance;
-        if (_portrait != null)
-        {
-            Sprite sprite = skin == null ? null : head.GetAgeGroup() == AgeGroupType.Child ? skin.portraitKid : skin.portraitAdult;
-            _portrait.sprite = sprite;
-            _portrait.enabled = sprite != null;
         }
 
         SetButtons(true);
@@ -170,10 +274,115 @@ public class ImmigrationPopupUI : MonoBehaviour
         HighlightSuggestion(suggested);
     }
 
-    /// <summary>Cột trái: Gate Clerk + các gia đình rule đã xử lý tự động tháng này.</summary>
+    /// <summary>Xếp các dòng thông tin + tiêu đề "Thành viên" + dòng thành viên từ trên xuống, co khoảng cách khi nhiều dòng.</summary>
+    private void LayoutRows()
+    {
+        int infoCount = Mathf.Min(_rows.Count, infoRows != null ? infoRows.Length : 0);
+        int members = _alone ? 0 : _memberCount;   // đi một mình: tắt tiêu đề "Thành viên" + dòng thành viên
+        float header = members > 0 ? SectionHeaderHeight : 0f;
+        int lines = infoCount + members;
+        float stride = lines > 0 ? Mathf.Min(MaxRowStride, (RowsBottom - RowsTop - header) / lines) : MaxRowStride;
+        float rowHeight = stride - RowGap;
+        float y = RowsTop;
+
+        for (int i = 0; infoRows != null && i < infoRows.Length; i++)
+        {
+            bool on = i < infoCount;
+            if (infoRows[i] == null) continue;
+            infoRows[i].gameObject.SetActive(on);
+            if (!on) continue;
+            Place(infoRows[i], y, rowHeight);
+            y += stride;
+            rowLabels[i].text = _rows[i].label;
+            rowValues[i].text = _rows[i].value;
+            if (rowIcons != null && i < rowIcons.Length && rowIcons[i] != null)
+            {
+                int iconIndex = _rows[i].icon;
+                Sprite icon = rowIconSprites != null && iconIndex < rowIconSprites.Length ? rowIconSprites[iconIndex] : null;
+                rowIcons[i].sprite = icon;
+                rowIcons[i].enabled = icon != null;
+            }
+        }
+
+        if (membersHeader != null)
+        {
+            membersHeader.gameObject.SetActive(members > 0);
+            if (members > 0)
+            {
+                Place(membersHeader.rectTransform, y + 4f, SectionHeaderHeight - 4f);
+                y += header;
+            }
+        }
+
+        for (int i = 0; memberRows != null && i < memberRows.Length; i++)
+        {
+            bool on = i < members;
+            if (memberRows[i] == null) continue;
+            memberRows[i].gameObject.SetActive(on);
+            if (!on) continue;
+            Place(memberRows[i], y, rowHeight);
+            y += stride;
+        }
+    }
+
+    /// <summary>Đặt một dòng (neo góc trái trên của thẻ) tại y, giữ x / độ rộng có sẵn trong prefab.</summary>
+    private static void Place(RectTransform rt, float y, float height)
+    {
+        rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, -y);
+        rt.sizeDelta = new Vector2(rt.sizeDelta.x, height);
+    }
+
+    /// <summary>Nút "Xem" của thành viên: chân dung bên trái đổi theo người đó, dòng được chọn tô xanh nhạt.</summary>
+    private void SelectMember(int index)
+    {
+        if (_memberCount <= 0)
+            return;
+        _selectedMember = Mathf.Clamp(index, 0, _memberCount - 1);
+        for (int i = 0; memberBgs != null && i < memberBgs.Length; i++)
+            if (memberBgs[i] != null)
+                memberBgs[i].color = i == _selectedMember ? MemberBgSelected : MemberBg;
+
+        UISkin skin = UISkin.Instance;
+        if (portrait != null)
+        {
+            Sprite sprite = skin == null ? null
+                : _memberAges[_selectedMember] == AgeGroupType.Child ? skin.portraitKid : skin.portraitAdult;
+            portrait.sprite = sprite;
+            portrait.enabled = sprite != null;
+        }
+    }
+
+    /// <summary>Nút "Xem": chọn thành viên rồi bật khung chi tiết "Thành viên · Tên".</summary>
+    private void OpenMemberDetail(int index)
+    {
+        SelectMember(index);
+        if (memberDetailPanel == null || _memberCount <= 0)
+            return;
+        int i = _selectedMember;
+        if (detailTitle != null)
+            detailTitle.text = $"Thành viên · {_memberName[i]}";
+        string[] values = { _memberName[i], _memberStage[i], _memberJob[i], _memberHealth[i] };
+        for (int k = 0; detailValues != null && k < detailValues.Length && k < values.Length; k++)
+            if (detailValues[k] != null)
+                detailValues[k].text = values[k];
+        if (detailPortrait != null && portrait != null)
+        {
+            detailPortrait.sprite = portrait.sprite;
+            detailPortrait.enabled = portrait.sprite != null;
+        }
+        memberDetailPanel.SetActive(true);
+    }
+
+    private void CloseMemberDetail()
+    {
+        if (memberDetailPanel != null)
+            memberDetailPanel.SetActive(false);
+    }
+
+    /// <summary>Góc trái trên: Gate Clerk + các gia đình rule đã xử lý tự động tháng này.</summary>
     private void RefreshAutoLog()
     {
-        if (_autoLogText == null || _manager == null)
+        if (autoLogText == null || _manager == null)
             return;
         var sb = new System.Text.StringBuilder(256);
         if (!EdictRules.EdictsUnlocked)
@@ -183,7 +392,7 @@ public class ImmigrationPopupUI : MonoBehaviour
             int clerks = _manager.ActiveClerks;
             sb.Append("<b>Kiểm soát viên Cổng</b>: ").Append(clerks > 0
                 ? $"{clerks} người - tự duyệt tối đa {clerks * ImmigrationManager.FamiliesPerClerk} gia đình/tháng theo sắc lệnh"
-                : "<color=#E86A5A>chưa có ai rảnh việc để giao</color>");
+                : "<color=#B8432C>chưa có ai rảnh việc để giao</color>");
         }
         if (_manager.RecentAutoDecisions.Count > 0)
         {
@@ -191,10 +400,10 @@ public class ImmigrationPopupUI : MonoBehaviour
             foreach (string line in _manager.RecentAutoDecisions)
                 sb.Append("\n• ").Append(line);
         }
-        _autoLogText.text = sb.ToString();
+        autoLogText.text = sb.ToString();
     }
 
-    /// <summary>"Số người di cư đang chờ: 20/32" — đỏ khi hàng đông tới mức gây bất ổn.</summary>
+    /// <summary>"Đang chờ: 4 gia đình (9 người)".</summary>
     private static string FormatQueue(int waitingCount, int familyCount = -1)
     {
         return familyCount >= 0
@@ -204,55 +413,126 @@ public class ImmigrationPopupUI : MonoBehaviour
 
     public void ShowEmpty()
     {
-        EnsureUi();
-        UIPopupAnim.Show(root);
+        Show();
         SetGateTime(true);
         RefreshEntryTaxLabel();
-        root.transform.SetAsLastSibling();
         LoadBackground();
         if (titleText != null)
             titleText.text = "Cổng thành";
+        if (bandText != null)
+            bandText.text = "Không có ai đang chờ";
         if (queueText != null)
-            queueText.text = FormatQueue(0);
+            queueText.text = FormatQueue(0, 0);
+        CloseMemberDetail();
         _rows.Clear();
-        ShowRows();
+        _memberCount = 0;
+        LayoutRows();
         if (bodyText != null)
-            bodyText.text = "Không có ai đang chờ ở Cổng.";
-        if (_portrait != null)
-            _portrait.enabled = false;
+            bodyText.text = "<color=#7A7468>Không có ai đang chờ ở Cổng.</color>";
+        if (portrait != null)
+            portrait.enabled = false;
         SetButtons(false);
         HighlightSuggestion((RuleAction)255);
     }
 
-    public bool IsOpen => UIPopupAnim.IsVisible(root);
+    // ==========================================
+    // DANH SÁCH HÀNG CHỜ
+    // ==========================================
+
+    private void ToggleQueueList()
+    {
+        if (queueListPanel == null)
+            return;
+        bool open = !queueListPanel.activeSelf;
+        queueListPanel.SetActive(open);
+        if (open)
+            RefreshQueueList();
+    }
+
+    /// <summary>Mỗi gia đình đang chờ một dòng "Nhà X · n người · chờ m tháng"; bấm để xét gia đình đó.</summary>
+    private void RefreshQueueList()
+    {
+        if (_manager == null || queueListContent == null || queueRowTemplate == null)
+            return;
+
+        int used = 0;
+        int current = _manager.InspectIndex;
+        for (int i = 0; i < _manager.waitingCount;)
+        {
+            ApplicantFamily family = _manager.GetFamilyAt(i);
+            int length = Mathf.Max(1, family.count);
+            int start = i;
+
+            Button row = used < _queueRows.Count ? _queueRows[used] : CreateQueueRow();
+            row.gameObject.SetActive(true);
+            ref ResidentData head = ref family.Head;
+            string text = $"<b>Nhà {NameDatabase.GetLastName(head.lastNameID)}</b> · {family.count} người";
+            if (head.hungerMonths > 0)
+                text += $" · <color=#B8432C>chờ {head.hungerMonths} tháng</color>";
+            bool isCurrent = current >= start && current < start + length;
+            if (isCurrent)
+                text = "► " + text;
+            TMP_Text label = row.GetComponentInChildren<TMP_Text>(true);
+            if (label != null)
+                label.text = text;
+            row.onClick.RemoveAllListeners();
+            row.onClick.AddListener(() => PickFamily(start));
+
+            used++;
+            i += length;
+        }
+        for (int i = used; i < _queueRows.Count; i++)
+            _queueRows[i].gameObject.SetActive(false);
+    }
+
+    private Button CreateQueueRow()
+    {
+        Button row = Instantiate(queueRowTemplate, queueListContent);
+        row.name = "QueueRow_" + _queueRows.Count;
+        _queueRows.Add(row);
+        return row;
+    }
+
+    private void PickFamily(int index)
+    {
+        if (queueListPanel != null)
+            queueListPanel.SetActive(false);
+        if (_manager != null)
+            _manager.InspectAt(index);
+    }
+
+    // ==========================================
 
     private void LoadBackground()
     {
-        if (_background == null || _background.sprite != null)
+        if (background == null || background.sprite != null)
             return;
 
         GameAssets.LoadAsync<Sprite>(GameAssets.GateBackgroundKey).Completed += handle =>
         {
-            if (_background == null || handle.Status != UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationStatus.Succeeded)
+            if (background == null || handle.Status != UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationStatus.Succeeded)
                 return;
-            _background.sprite = handle.Result;
-            _background.color = Color.white;
+            background.sprite = handle.Result;
+            background.color = Color.white;
         };
     }
 
     /// <summary>Màn Cổng đã tắt hẳn (sau hiệu ứng): trả ảnh nền 1920x1080 về bộ nhớ.</summary>
     private void ReleaseBackground()
     {
-        if (_background == null)
+        if (background == null)
             return;
-        _background.sprite = null;
-        _background.color = new Color(0.08f, 0.08f, 0.1f, 1f);
+        background.sprite = null;
+        background.color = new Color(0.08f, 0.08f, 0.1f, 1f);
         GameAssets.Release(GameAssets.GateBackgroundKey);
     }
 
-    public void Hide()
+    public override void Hide()
     {
-        UIPopupAnim.Hide(root);
+        if (queueListPanel != null)
+            queueListPanel.SetActive(false);
+        CloseMemberDetail();
+        base.Hide();
         SetGateTime(false);
     }
 
@@ -273,7 +553,7 @@ public class ImmigrationPopupUI : MonoBehaviour
 
     private void RefreshEntryTaxLabel()
     {
-        if (_entryTaxLabel == null)
+        if (entryTaxLabel == null)
             return;
         GlobalSystemManager global = ResolveGlobal();
         if (global == null)
@@ -281,8 +561,8 @@ public class ImmigrationPopupUI : MonoBehaviour
         ref GlobalSystemData d = ref global.GetGlobalDataRef();
         string text = $"Thuế nhập thành: {StabilityRules.EntryTaxLabel(d.entryTaxLevel)} ({StabilityRules.GetEntryTaxPercent(d.entryTaxLevel):0}%)";
         if (d.pendingEntryTaxLevel != d.entryTaxLevel)
-            text += $" → <color=#FFD77E>{StabilityRules.EntryTaxLabel(d.pendingEntryTaxLevel)} từ tháng sau</color>";
-        _entryTaxLabel.text = text;
+            text += $" → <color=#2F7A3E>{StabilityRules.EntryTaxLabel(d.pendingEntryTaxLevel)} từ tháng sau</color>";
+        entryTaxLabel.text = text;
     }
 
     /// <summary>GDD v0.3 mục 3: ở màn Cổng thời gian chạy chậm 1/4, không dừng / tăng tốc được.</summary>
@@ -295,21 +575,6 @@ public class ImmigrationPopupUI : MonoBehaviour
             global.SetGateView(open);
     }
 
-
-    private void ShowRows()
-    {
-        for (int i = 0; i < _rowViews.Count; i++)
-        {
-            bool on = i < _rows.Count;
-            _rowViews[i].label.gameObject.SetActive(on);
-            _rowViews[i].value.gameObject.SetActive(on);
-            _rowViews[i].line.gameObject.SetActive(on);
-            if (!on) continue;
-            _rowViews[i].label.text = _rows[i].label;
-            _rowViews[i].value.text = _rows[i].value;
-        }
-    }
-
     private void SetButtons(bool interactable)
     {
         if (acceptButton != null)
@@ -320,7 +585,7 @@ public class ImmigrationPopupUI : MonoBehaviour
             quarantineButton.interactable = interactable;
     }
 
-    /// <summary>Nút được gợi ý: phóng to nhẹ + chữ vàng sáng.</summary>
+    /// <summary>Nút được gợi ý: phóng to nhẹ + chữ gạch chân.</summary>
     private void HighlightSuggestion(RuleAction suggested)
     {
         Mark(acceptButton, suggested == RuleAction.Admit);
@@ -332,50 +597,42 @@ public class ImmigrationPopupUI : MonoBehaviour
     {
         if (button == null)
             return;
-        button.transform.localScale = suggested ? new Vector3(1.08f, 1.08f, 1f) : Vector3.one;
+        button.transform.localScale = suggested ? new Vector3(1.06f, 1.06f, 1f) : Vector3.one;
         TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
         if (label != null)
-            label.color = suggested ? UISkin.GoldBright : UISkin.Cream;
-    }
-
-    private void EnsureUi()
-    {
-        if (_built && root != null)
-            return;
-
-        if (root == null)
-            BuildDefaultUi();
-
-        WireButtons();
-        EnsureEventSystem();
-        _built = true;
+            label.fontStyle = suggested ? FontStyles.Bold | FontStyles.Underline : FontStyles.Bold;
     }
 
     private void WireButtons()
     {
-        if (acceptButton != null)
-        {
-            acceptButton.onClick.RemoveListener(OnAccept);
-            acceptButton.onClick.AddListener(OnAccept);
-        }
+        Wire(entryTaxButton, CycleEntryTax);
+        Wire(acceptButton, OnAccept);
+        Wire(denyButton, OnDeny);
+        Wire(quarantineButton, OnQuarantine);
+        Wire(closeButton, Hide);
+        if (extraCloseButtons != null)
+            foreach (Button b in extraCloseButtons)
+                Wire(b, Hide);
+        Wire(queueListButton, ToggleQueueList);
 
-        if (denyButton != null)
+        for (int i = 0; memberViewButtons != null && i < memberViewButtons.Length; i++)
         {
-            denyButton.onClick.RemoveListener(OnDeny);
-            denyButton.onClick.AddListener(OnDeny);
+            if (memberViewButtons[i] == null) continue;
+            int index = i;
+            memberViewButtons[i].onClick.RemoveAllListeners();
+            memberViewButtons[i].onClick.AddListener(() => OpenMemberDetail(index));
         }
+        if (detailCloseButtons != null)
+            foreach (Button b in detailCloseButtons)
+                Wire(b, CloseMemberDetail);
+    }
 
-        if (quarantineButton != null)
-        {
-            quarantineButton.onClick.RemoveListener(OnQuarantine);
-            quarantineButton.onClick.AddListener(OnQuarantine);
-        }
-
-        if (closeButton != null)
-        {
-            closeButton.onClick.RemoveListener(Hide);
-            closeButton.onClick.AddListener(Hide);
-        }
+    private static void Wire(Button button, UnityEngine.Events.UnityAction action)
+    {
+        if (button == null)
+            return;
+        button.onClick.RemoveListener(action);
+        button.onClick.AddListener(action);
     }
 
     private void OnAccept()
@@ -404,148 +661,5 @@ public class ImmigrationPopupUI : MonoBehaviour
         GameObject es = new GameObject("EventSystem");
         es.AddComponent<EventSystem>();
         es.AddComponent<StandaloneInputModule>();
-    }
-
-    // ==========================================
-    // DỰNG UI (toạ độ theo Gate_Mockup 1920x1080)
-    // ==========================================
-
-    private void BuildDefaultUi()
-    {
-        UISkin skin = UISkin.Instance;
-
-        GameObject canvasGo = new GameObject("ImmigrationCanvas");
-        canvasGo.transform.SetParent(transform, false);
-        Canvas canvas = canvasGo.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 200;
-        CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
-        scaler.matchWidthOrHeight = 0.5f;
-        canvasGo.AddComponent<GraphicRaycaster>();
-
-        // Nền cổng thành phủ kín (che cả HUD như mockup)
-        RectTransform screen = UIWidgets.Rect(canvasGo.transform, "GateScreen");
-        UIWidgets.Stretch(screen);
-        _background = UIWidgets.Image(screen, null, new Color(0.08f, 0.08f, 0.1f, 1f), true);
-        _background.type = Image.Type.Simple;
-        root = screen.gameObject;
-        UIPopupAnim.Attach(root, null).Hidden += ReleaseBackground;
-        UIPopupAnim.Attach(root, null).Hidden += () => SetGateTime(false);
-
-        // Góc trái trên: số người đang chờ
-        RectTransform queue = UIWidgets.Rect(screen, "Queue");
-        UIWidgets.TopLeft(queue, 50f, 34f, 420f, 60f);
-        UIWidgets.Image(queue, skin != null ? skin.gateStackFrame : null, skin != null ? Color.white : RuntimeUIKit.PanelColor);
-        queueText = UIWidgets.Text(queue, "Txt_Queue", "", 19f, UISkin.Cream, TextAlignmentOptions.Left);
-        RectTransform qr = (RectTransform)queueText.transform;
-        UIWidgets.Stretch(qr);
-        qr.offsetMin = new Vector2(26f, 0f);
-
-        // Dưới số người chờ: mức thuế nhập thành — bấm để đổi, có hiệu lực từ tháng sau (GDD 6.4)
-        Button taxButton = UIWidgets.BoxButton(screen, "Btn_EntryTax", "", 17f, CycleEntryTax, false);
-        UIWidgets.TopLeft((RectTransform)taxButton.transform, 50f, 104f, 420f, 46f);
-        _entryTaxLabel = taxButton.GetComponentInChildren<TMP_Text>();
-        RefreshEntryTaxLabel();
-
-        _autoLogText = UIWidgets.Text(screen, "Txt_AutoLog", "", 15f, UISkin.Cream, TextAlignmentOptions.TopLeft, false);
-        _autoLogText.textWrappingMode = TextWrappingModes.Normal;
-        UIWidgets.TopLeft(_autoLogText.rectTransform, 50f, 166f, 360f, 520f);
-
-        // Góc phải trên: quay về thành
-        RectTransform back = UIWidgets.Rect(screen, "Btn_Back");
-        back.anchorMin = back.anchorMax = back.pivot = Vector2.one;
-        back.anchoredPosition = new Vector2(-50f, -34f);
-        back.sizeDelta = new Vector2(190f, 60f);
-        Image backImg = UIWidgets.Image(back, skin != null ? skin.gateStackFrame : null, skin != null ? Color.white : RuntimeUIKit.ButtonColor, true);
-        closeButton = back.gameObject.AddComponent<Button>();
-        closeButton.targetGraphic = backImg;
-        UISkin.SetButtonTint(closeButton);
-        TextMeshProUGUI backLabel = UIWidgets.Text(back, "Label", "Quay về thành", 20f, UISkin.Cream, TextAlignmentOptions.Center, true);
-        UIWidgets.Stretch(backLabel.rectTransform);
-
-        // Khung chân dung
-        RectTransform portraitFrame = UIWidgets.Rect(screen, "PortraitFrame");
-        UIWidgets.TopLeft(portraitFrame, 435f, 182f, 433f, 521f);
-        Image frameImg = UIWidgets.Image(portraitFrame, skin != null ? skin.gatePortraitFrame : null, skin != null ? Color.white : RuntimeUIKit.PanelColor);
-        frameImg.type = Image.Type.Simple;
-        RectTransform portrait = UIWidgets.Rect(portraitFrame, "Portrait");
-        portrait.anchorMin = portrait.anchorMax = new Vector2(0.5f, 0f);
-        portrait.pivot = new Vector2(0.5f, 0f);
-        // Ảnh nhân vật có nhiều viền trong suốt -> phóng to rồi cắt bằng mask của khung
-        portrait.anchoredPosition = new Vector2(0f, -256f);
-        portrait.sizeDelta = new Vector2(763f, 986f);
-        RectTransform mask = UIWidgets.Rect(portraitFrame, "Mask");
-        UIWidgets.Stretch(mask, 8f);
-        mask.gameObject.AddComponent<RectMask2D>();
-        portrait.SetParent(mask, false);
-        portrait.anchoredPosition = new Vector2(0f, -248f);
-        _portrait = portrait.gameObject.AddComponent<Image>();
-        _portrait.preserveAspect = true;
-        _portrait.raycastTarget = false;
-
-        // Bảng hồ sơ
-        RectTransform info = UIWidgets.Rect(screen, "InfoPanel");
-        UIWidgets.TopLeft(info, 902f, 212f, 581f, 481f);
-        Image infoImg = UIWidgets.Image(info, skin != null ? skin.popupFrame : null, skin != null ? Color.white : RuntimeUIKit.PanelColor);
-        infoImg.pixelsPerUnitMultiplier = 1.6f;
-
-        RectTransform nameTab = UIWidgets.Rect(screen, "NameTab");
-        UIWidgets.TopLeft(nameTab, 1058f, 178f, 250f, 77f);
-        Image tabImg = UIWidgets.Image(nameTab, skin != null ? skin.popupFrame : null, skin != null ? Color.white : RuntimeUIKit.PanelColor);
-        tabImg.pixelsPerUnitMultiplier = 2.6f;
-        titleText = UIWidgets.Text(nameTab, "Txt_Name", "", 28f, UISkin.Cream, TextAlignmentOptions.Center, true);
-        titleText.fontStyle = FontStyles.Bold;
-        UIWidgets.Stretch((RectTransform)titleText.transform, 10f);
-
-        _rowsRoot = UIWidgets.Rect(info, "Rows");
-        UIWidgets.TopLeft(_rowsRoot, 70f, 54f, 441f, MaxRows * RowStride);
-        for (int i = 0; i < MaxRows; i++)
-        {
-            float y = i * RowStride;
-            TextMeshProUGUI label = UIWidgets.Text(_rowsRoot, "Label_" + i, "", 18f, UISkin.Tan, TextAlignmentOptions.Left, true);
-            label.fontSize = 17f;
-            UIWidgets.TopLeft(label.rectTransform, 28f, y, 160f, RowStride - 4f);
-            TextMeshProUGUI value = UIWidgets.Text(_rowsRoot, "Value_" + i, "", 18f, UISkin.Cream, TextAlignmentOptions.Left, true);
-            value.fontSize = 17f;
-            UIWidgets.TopLeft(value.rectTransform, 190f, y, 251f, RowStride - 4f);
-            RectTransform lineRt = UIWidgets.Rect(_rowsRoot, "Line_" + i);
-            UIWidgets.TopLeft(lineRt, 28f, y + RowStride - 3f, 413f, 1f);
-            Image line = UIWidgets.Image(lineRt, null, new Color32(0x4A, 0x46, 0x40, 0xFF));
-            _rowViews.Add((label, value, line));
-        }
-
-        bodyText = UIWidgets.Text(info, "Txt_Suggestion", "", 17f, UISkin.Cream, TextAlignmentOptions.TopLeft, true);
-        bodyText.textWrappingMode = TextWrappingModes.Normal;
-        bodyText.overflowMode = TextOverflowModes.Overflow;
-        RectTransform br = (RectTransform)bodyText.transform;
-        br.anchorMin = br.anchorMax = new Vector2(0f, 0f);
-        br.pivot = new Vector2(0f, 0f);
-        br.anchoredPosition = new Vector2(98f, 22f);
-        br.sizeDelta = new Vector2(413f, 60f);
-
-        // Ba nút quyết định
-        denyButton = DecisionButton(screen, "Btn_Deny", "Từ chối", 558f, skin != null ? skin.gateDeny : null);
-        acceptButton = DecisionButton(screen, "Btn_Accept", "Cho vào", 837f, skin != null ? skin.gateAccept : null);
-        quarantineButton = DecisionButton(screen, "Btn_Quarantine", "Cách ly", 1116f, skin != null ? skin.gateQuarantine : null);
-    }
-
-    private static Button DecisionButton(RectTransform parent, string name, string label, float x, Sprite sprite)
-    {
-        RectTransform rt = UIWidgets.Rect(parent, name);
-        // Pivot giữa để phóng to khi được gợi ý mà không lệch vị trí
-        rt.anchorMin = rt.anchorMax = new Vector2(0f, 1f);
-        rt.pivot = new Vector2(0.5f, 0.5f);
-        rt.anchoredPosition = new Vector2(x + 123.5f, -(800f + 38.5f));
-        rt.sizeDelta = new Vector2(247f, 77f);
-        Image img = UIWidgets.Image(rt, sprite, sprite != null ? Color.white : RuntimeUIKit.ButtonColor, true);
-        Button button = rt.gameObject.AddComponent<Button>();
-        button.targetGraphic = img;
-        UISkin.SetButtonTint(button);
-        TextMeshProUGUI text = UIWidgets.Text(rt, "Label", label, 22f, UISkin.Cream, TextAlignmentOptions.Center, true);
-        text.fontStyle = FontStyles.Bold;
-        UIWidgets.Stretch(text.rectTransform);
-        return button;
     }
 }

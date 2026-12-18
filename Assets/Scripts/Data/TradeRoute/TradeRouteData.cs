@@ -6,7 +6,7 @@ public enum DestinationNode : byte
 }
 
 public enum TransportType : byte { Foot = 0, Cart = 1, SteamTruck = 2 }
-public enum ResourceType : byte { None = 0, Food = 1, Wood = 2, Iron = 3, Coal = 4, Medicine = 5, Machinery = 6 }
+public enum ResourceType : byte { None = 0, Food = 1, Wood = 2, Iron = 3, Coal = 4, Medicine = 5, Machinery = 6, Herb = 7 }
 public enum RouteStatus : byte { Idle = 0, EnRoute = 1, Ambushed = 2, Completed = 3 }
 [Serializable]
 public struct TradeRouteData

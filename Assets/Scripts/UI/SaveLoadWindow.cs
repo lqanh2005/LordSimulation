@@ -1,29 +1,32 @@
 using System;
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Cửa sổ Lưu game / Tải game theo SaveGame_Mockup / LoadData_Mockup (1276x622):
-/// danh sách ô lưu bên trái, ô đang chọn + nút hành động bên phải, có hộp thoại xác nhận.
+/// Cửa sổ Lưu / Tải theo Mockup_Save (1000x620): "Chọn ô lưu" bên trái (icon đĩa, "Ô 01", ngày trong game + giờ lưu),
+/// "Thông tin bản lưu" bên phải (ô xem trước, tên ô, các dòng thông tin, nút xanh), có hộp thoại xác nhận.
+/// Prefab: Popups/SaveLoadWindow.prefab (dựng sẵn SaveLoadManager.SlotCount ô).
 /// </summary>
-public static class SaveLoadWindow
+public class SaveLoadWindow : BasePopup
 {
     public enum Mode { Save, Load }
 
-    private static UIWidgets.Window _window;
-    private static Mode _mode;
-    private static int _selected;
-    private static Action<int> _onLoad;
-    private static readonly List<(Image box, TextMeshProUGUI info)> _rows = new List<(Image, TextMeshProUGUI)>();
-    private static TextMeshProUGUI _previewText;
-    private static TextMeshProUGUI _selectedTitle;
-    private static TextMeshProUGUI _selectedInfo;
-    private static Button _action;
-    private static TextMeshProUGUI _actionLabel;
+    [Header("Lưu / Tải")]
+    [SerializeField] private Button btnClose;
+    [SerializeField] private TextMeshProUGUI txtTitle;
+    [SerializeField] private Button[] slotButtons;
+    [SerializeField] private TextMeshProUGUI[] slotInfos;
+    [SerializeField] private Image[] slotIcons;
+    [SerializeField] private TextMeshProUGUI txtPreview;
+    [SerializeField] private TextMeshProUGUI txtSelectedTitle;
+    [SerializeField] private TextMeshProUGUI[] infoValues;   // Ngày trong trò chơi / Dân số / Lưu gần nhất
+    [SerializeField] private Button btnAction;
+    [SerializeField] private TextMeshProUGUI txtAction;
 
-    public static bool IsOpen => _window != null && _window.overlay != null && UIPopupAnim.IsVisible(_window.overlay.gameObject);
+    private Mode _mode;
+    private int _selected;
+    private Action<int> _onLoad;
 
     /// <summary>
     /// Mở cửa sổ. Chế độ Load: onLoad(slot) được gọi sau khi người chơi xác nhận.
@@ -32,72 +35,91 @@ public static class SaveLoadWindow
     public static void Open(Mode mode, Action<int> onLoad = null)
     {
         SaveLoadManager manager = ResolveManager();
-        if (manager == null || !EnsureUI())
+        if (manager == null)
+            return;
+        SaveLoadWindow window = PopupManager.Get<SaveLoadWindow>();
+        if (window == null)
             return;
 
-        _mode = mode;
-        _onLoad = onLoad;
-        _window.title.text = mode == Mode.Save ? "Lưu trò chơi" : "Tải bản lưu";
-        _actionLabel.text = mode == Mode.Save ? "Lưu trò chơi" : "Tải bản lưu";
+        window._mode = mode;
+        window._onLoad = onLoad;
+        window.txtTitle.text = mode == Mode.Save ? "LƯU TRÒ CHƠI" : "TẢI TRÒ CHƠI";
+        window.txtAction.text = mode == Mode.Save ? "Lưu trò chơi" : "Tải trò chơi";
 
         int latest = manager.GetLatestSlot();
-        _selected = mode == Mode.Save ? manager.ActiveSlot : Mathf.Max(0, latest);
-        Refresh();
-
-        UIPopupAnim.Show(_window.overlay.gameObject);
-        _window.overlay.SetAsLastSibling();
+        window._selected = mode == Mode.Save ? manager.ActiveSlot : Mathf.Max(0, latest);
+        window.Refresh();
+        window.Show();
     }
 
-    public static void Close()
+    protected override void Awake()
     {
-        if (_window != null && _window.overlay != null)
-            UIPopupAnim.Hide(_window.overlay.gameObject);
+        base.Awake();
+        if (btnClose != null) btnClose.onClick.AddListener(Hide);
+        if (btnAction != null) btnAction.onClick.AddListener(OnAction);
+        for (int i = 0; i < slotButtons.Length; i++)
+        {
+            int slot = i;
+            slotButtons[i].onClick.AddListener(() => Select(slot));
+        }
     }
 
     private static SaveLoadManager ResolveManager()
     {
         if (GameController.Instance != null && GameController.Instance.saveLoadManager != null)
             return GameController.Instance.saveLoadManager;
-        return UnityEngine.Object.FindFirstObjectByType<SaveLoadManager>();
+        return FindFirstObjectByType<SaveLoadManager>();
     }
 
     // ==========================================
     // HIỂN THỊ
     // ==========================================
 
-    private static void Refresh()
+    private void Refresh()
     {
         SaveLoadManager manager = ResolveManager();
         if (manager == null)
             return;
 
-        for (int i = 0; i < _rows.Count; i++)
+        for (int i = 0; i < slotInfos.Length; i++)
         {
             SaveLoadManager.SlotInfo info = manager.GetSlotInfo(i);
-            _rows[i].info.text = Describe(info);
-            UIWidgets.SetBoxBright(_rows[i].box, i == _selected);
+            slotInfos[i].text = DescribeRow(info);
+            if (slotIcons != null && i < slotIcons.Length && slotIcons[i] != null)
+                slotIcons[i].color = info.exists ? Color.white : new Color(1f, 1f, 1f, 0.45f);
+            UIWidgets.SetBoxBright((Image)slotButtons[i].targetGraphic, i == _selected);
         }
 
         SaveLoadManager.SlotInfo selected = manager.GetSlotInfo(_selected);
-        _selectedTitle.text = $"Slot {_selected + 1}";
-        _selectedInfo.text = Describe(selected);
-        _previewText.text = !selected.exists
-            ? "<color=#8A8474>Ô trống</color>"
+        txtSelectedTitle.text = !selected.exists ? $"Ô {_selected + 1:00}: Ô lưu trống"
+            : selected.hasMeta ? $"Ô {_selected + 1:00}: Năm {selected.year}, Tháng {selected.month}"
+            : $"Ô {_selected + 1:00}: Bản lưu cũ";
+        SetInfo(0, selected.exists && selected.hasMeta ? $"Tháng {selected.month} · Mùa {SeasonName(selected.month)}, Năm {selected.year}" : "-");
+        SetInfo(1, selected.exists && selected.hasMeta ? selected.population.ToString() : "-");
+        SetInfo(2, selected.exists ? selected.savedAt.ToString("HH:mm · dd/MM/yyyy") : "-");
+        txtPreview.text = !selected.exists
+            ? "<color=#8A8474>Chưa có dữ liệu</color>"
             : selected.hasMeta
-                ? $"<size=26><color=#FFD77E>Năm {selected.year}</color></size>\nTháng {selected.month} · Mùa {SeasonName(selected.month)}\nDân số {selected.population}"
+                ? $"<size=34><color=#9A6A12>Năm {selected.year}</color></size>\nTháng {selected.month} · Mùa {SeasonName(selected.month)}\nDân số {selected.population}"
                 : "Bản lưu cũ\n<size=14>(chưa có thông tin)</size>";
 
-        _action.interactable = _mode == Mode.Save || selected.exists;
+        btnAction.interactable = _mode == Mode.Save || selected.exists;
     }
 
-    private static string Describe(SaveLoadManager.SlotInfo info)
+    private void SetInfo(int index, string value)
+    {
+        if (infoValues != null && index < infoValues.Length && infoValues[index] != null)
+            infoValues[index].text = value;
+    }
+
+    /// <summary>Hai dòng của một ô: ngày trong trò chơi (đậm) + giờ lưu (nhỏ, nhạt).</summary>
+    private static string DescribeRow(SaveLoadManager.SlotInfo info)
     {
         if (!info.exists)
-            return "<color=#8A8474>Trống</color>";
-        string time = info.savedAt.ToString("dd/MM/yyyy HH:mm");
-        return info.hasMeta
-            ? $"Năm {info.year}, Tháng {info.month}  /  Dân số {info.population}  /  {time}"
-            : time;
+            return "Ô lưu trống\n<size=13><color=#8A8474>Chưa có dữ liệu</color></size>";
+        string time = info.savedAt.ToString("HH:mm · dd/MM/yyyy");
+        string day = info.hasMeta ? $"Tháng {info.month} · Mùa {SeasonName(info.month)}, Năm {info.year}" : "Bản lưu cũ";
+        return $"{day}\n<size=13><color=#7A7468>{time}</color></size>";
     }
 
     private static string SeasonName(int month) => (month - 1) switch
@@ -108,13 +130,13 @@ public static class SaveLoadWindow
         _ => "Đông"
     };
 
-    private static void Select(int slot)
+    private void Select(int slot)
     {
         _selected = slot;
         Refresh();
     }
 
-    private static void OnAction()
+    private void OnAction()
     {
         SaveLoadManager manager = ResolveManager();
         if (manager == null)
@@ -125,7 +147,7 @@ public static class SaveLoadWindow
         if (_mode == Mode.Save)
         {
             if (exists)
-                ConfirmDialog.Ask(ConfirmDialog.Icon.Save, $"Xác nhận lưu đè Slot {slot + 1}", "Lưu", () => DoSave(slot));
+                ConfirmDialog.AskOverwrite(slot, () => DoSave(slot));
             else
                 DoSave(slot);
             return;
@@ -133,88 +155,20 @@ public static class SaveLoadWindow
 
         if (!exists)
             return;
-        ConfirmDialog.Ask(ConfirmDialog.Icon.Load, "Xác nhận tải", "Tải", () =>
+        Action<int> onLoad = _onLoad;
+        ConfirmDialog.AskLoad(() =>
         {
-            Close();
-            _onLoad?.Invoke(slot);
+            Hide();
+            onLoad?.Invoke(slot);
         });
     }
 
-    private static void DoSave(int slot)
+    private void DoSave(int slot)
     {
         SaveLoadManager manager = ResolveManager();
         if (manager == null)
             return;
         manager.SaveToSlot(slot);
         Refresh();
-    }
-
-    // ==========================================
-    // DỰNG UI (toạ độ theo mockup 1276x622)
-    // ==========================================
-
-    private static bool EnsureUI()
-    {
-        if (_window != null && _window.overlay != null)
-            return true;
-
-        Canvas canvas = RuntimeUIKit.FindHudCanvas();
-        if (canvas == null)
-            return false;
-
-        _rows.Clear();
-        _window = UIWidgets.CreateWindow(canvas.transform, "SaveLoadWindow", new Vector2(1276f, 622f), "Lưu trò chơi", Close, 56f, 190f);
-
-        RectTransform listViewport;
-        RectTransform list = UIWidgets.ScrollList(_window.frame, "SlotList", 17f, new RectOffset(0, 0, 0, 0), out listViewport);
-        UIWidgets.TopLeft(listViewport, 32f, 99f, 697f, 472f);
-
-        for (int i = 0; i < SaveLoadManager.SlotCount; i++)
-        {
-            int slot = i;
-            RectTransform row = UIWidgets.Box(list, "Slot_" + (i + 1));
-            row.gameObject.AddComponent<LayoutElement>().preferredHeight = 87f;
-            Image box = row.GetComponent<Image>();
-            box.raycastTarget = true;
-            Button button = row.gameObject.AddComponent<Button>();
-            UISkin.SetButtonTint(button);
-            button.onClick.AddListener(() => Select(slot));
-
-            TextMeshProUGUI name = UIWidgets.Text(row, "Txt_Slot", $"Slot {i + 1}", 18f, UISkin.Cream, TextAlignmentOptions.Left);
-            Anchor(name.rectTransform, 24f, 80f);
-            TextMeshProUGUI info = UIWidgets.Text(row, "Txt_Info", "", 16f, UISkin.Cream, TextAlignmentOptions.Left);
-            Anchor(info.rectTransform, 98f, 580f);
-            _rows.Add((box, info));
-        }
-
-        RectTransform preview = UIWidgets.Box(_window.frame, "Thumbnail");
-        UIWidgets.TopLeft(preview, 856f, 155f, 285f, 131f);
-        _previewText = UIWidgets.Text(preview, "Txt_Preview", "", 16f, UISkin.Cream);
-        _previewText.textWrappingMode = TextWrappingModes.Normal;
-        UIWidgets.Stretch(_previewText.rectTransform, 8f);
-
-        RectTransform selected = UIWidgets.Box(_window.frame, "Selected", true);
-        UIWidgets.TopLeft(selected, 753f, 302f, 491f, 151f);
-        _selectedTitle = UIWidgets.Text(selected, "Txt_Slot", "", 18f, UISkin.Cream, TextAlignmentOptions.Left);
-        UIWidgets.TopLeft(_selectedTitle.rectTransform, 24f, 30f, 80f, 30f);
-        _selectedInfo = UIWidgets.Text(selected, "Txt_Info", "", 16f, UISkin.Cream, TextAlignmentOptions.TopLeft);
-        _selectedInfo.textWrappingMode = TextWrappingModes.Normal;
-        UIWidgets.TopLeft(_selectedInfo.rectTransform, 98f, 35f, 370f, 100f);
-
-        _action = UIWidgets.BoxButton(_window.frame, "Btn_Action", "Lưu trò chơi", 18f, OnAction, false);
-        UIWidgets.TopLeft((RectTransform)_action.transform, 753f, 501f, 491f, 70f);
-        _actionLabel = _action.GetComponentInChildren<TextMeshProUGUI>();
-
-        _window.overlay.gameObject.SetActive(false);
-        return true;
-    }
-
-    /// <summary>Chữ căn giữa dọc theo hàng, cách mép trái x, rộng width.</summary>
-    private static void Anchor(RectTransform rt, float x, float width)
-    {
-        rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
-        rt.pivot = new Vector2(0f, 0.5f);
-        rt.anchoredPosition = new Vector2(x, 0f);
-        rt.sizeDelta = new Vector2(width, 30f);
     }
 }

@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-/// <summary>Skin cho HomeScene (MAIN MENU mockup) và LoadingScene (Loading_Mockup).</summary>
+/// <summary>Skin cho HomeScene (V2/Mockup/Mockup_MainMenu) và LoadingScene (V2/Mockup/Mockup_Loading).</summary>
 public static partial class UISkinApplier
 {
     private const string HomeScenePath = "Assets/Scenes/HomeScene.unity";
@@ -26,15 +26,17 @@ public static partial class UISkinApplier
             return;
         }
 
-        FullScreenBackground(R(canvas, "Background"), UISkinSetup.S("Loading/Back.png"));
-        SetActive(canvas, "Txt_Title", false);
+        FullScreenBackground(R(canvas, "Background"), skin.menuBackground);
+        Img(R(canvas, "Background")).color = new Color(0.88f, 0.88f, 0.88f, 1f);   // mockup menu tối hơn màn Loading
+        SetActive(canvas, "Txt_Title", false);   // tên trò chơi đã có trong ảnh nền
 
+        // Mockup V2: không còn bảng menu, cột nút đặt giữa màn hình dưới tên trò chơi
         RectTransform panel = R(canvas, "Panel");
-        PlaceTopLeft(panel, 132f, 0f, 575f, 871f);
+        PlaceTopLeft(panel, 0f, 0f, 1920f, 1080f);
         Image panelImage = Img(panel);
-        panelImage.sprite = UISkinSetup.S("Home/Bảng menu.png");
-        panelImage.type = Image.Type.Simple;
-        panelImage.color = Color.white;
+        panelImage.sprite = null;
+        panelImage.color = new Color(0f, 0f, 0f, 0f);
+        panelImage.raycastTarget = false;
 
         HomeController home = Object.FindFirstObjectByType<HomeController>();
         RectTransform btnNew = R(panel, "Btn_NewGame");
@@ -43,29 +45,57 @@ public static partial class UISkinApplier
         RectTransform btnLoad = CloneButton(btnNew, "Btn_Load");
         RectTransform btnSettings = CloneButton(btnNew, "Btn_Settings");
 
-        (RectTransform btn, string label)[] order =
+        (RectTransform btn, string label, Sprite icon, Sprite bg, bool accent)[] order =
         {
-            (btnContinue, "TIẾP TỤC"),
-            (btnNew, "VÁN MỚI"),
-            (btnLoad, "TẢI BẢN LƯU"),
-            (btnSettings, "CÀI ĐẶT"),
-            (btnQuit, "THOÁT")
+            (btnContinue, "Tiếp tục", UISkinSetup.S("V2/Icons/flag.png"), skin.ornateButtonSelected, true),
+            (btnNew, "Ván mới", UISkinSetup.S("V2/Icons/Icon-1.png"), skin.ornateButton, false),
+            (btnLoad, "Tải bản lưu", UISkinSetup.S("V2/Icons/box.png"), skin.ornateButton, false),
+            (btnSettings, "Cài đặt", UISkinSetup.S("V2/Icons/gear.png"), skin.ornateButton, false),
+            (btnQuit, "Thoát", UISkinSetup.S("V2/Icons/x.png"), skin.dangerButton, true)
         };
         for (int i = 0; i < order.Length; i++)
         {
             if (order[i].btn == null) continue;
-            PlaceTopLeft(order[i].btn, 117f, 349f + i * 85f, 340f, 69f);
+            PlaceTopLeft(order[i].btn, 762f, 390f + i * 91f, 398f, 66f);
             order[i].btn.SetSiblingIndex(i);
-            OrnateButton(order[i].btn, order[i].label, 20f);
+            OrnateButton(order[i].btn, order[i].label, 24f);
+            UISkin.SetSliced(Img(order[i].btn), order[i].bg, Color.white);
+            TMP_Text label = T(order[i].btn, "Label");
+            if (label != null)
+                label.color = order[i].accent ? UISkin.OnAccent : UISkin.Cream;
+            MenuIcon(order[i].btn, order[i].icon);
         }
 
-        if (home != null)
+        // HomeScene sửa tay có thể không còn Btn_NewGame -> không nhân bản được nút Tải / Cài đặt
+        if (home != null && btnLoad != null && btnSettings != null)
         {
             SetRef(home, "btnLoad", btnLoad.GetComponent<Button>());
             SetRef(home, "btnSettings", btnSettings.GetComponent<Button>());
         }
+        else if (btnNew == null)
+            Debug.LogWarning("[UISkin] HomeScene không có Panel/Btn_NewGame - bỏ qua phần nút menu.");
 
         End(scene);
+    }
+
+    /// <summary>Icon nhỏ bên trái nút menu (mockup V2).</summary>
+    internal static void MenuIcon(RectTransform btn, Sprite icon)
+    {
+        Transform existing = btn.Find("Icon");
+        GameObject go = existing != null ? existing.gameObject : new GameObject("Icon", typeof(RectTransform), typeof(Image));
+        if (existing == null)
+        {
+            go.transform.SetParent(btn, false);
+            Undo.RegisterCreatedObjectUndo(go, "Apply UI Skin");
+        }
+        RectTransform rt = (RectTransform)go.transform;
+        rt.anchorMin = rt.anchorMax = new Vector2(0f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition = new Vector2(44f, 2f);
+        rt.sizeDelta = new Vector2(34f, 34f);
+        Image image = go.GetComponent<Image>();
+        UISkin.SetIcon(image, icon);
+        image.raycastTarget = false;
     }
 
     private static RectTransform CloneButton(RectTransform source, string name)
@@ -111,38 +141,27 @@ public static partial class UISkinApplier
             return;
         }
 
-        FullScreenBackground(R(canvas, "Background"), UISkinSetup.S("Loading/Back.png"));
+        FullScreenBackground(R(canvas, "Background"), skin.menuBackground);
         SetActive(canvas, "Txt_Title", false);
-
-        RectTransform logo = Child(canvas, "Logo");
-        Place(logo, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 150f), new Vector2(688f, 431f));
-        Image logoImage = Img(logo);
-        logoImage.sprite = UISkinSetup.S("Loading/Avt.png");
-        logoImage.type = Image.Type.Simple;
-        logoImage.preserveAspect = true;
-        logoImage.raycastTarget = false;
+        SetActive(canvas, "Logo", false);              // tên trò chơi đã có trong ảnh nền V2
+        SetActive(canvas, "Ornament_Status", false);
 
         TMP_Text status = T(canvas, "Txt_Loading");
-        Place(status.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -238f), new Vector2(360f, 40f));
-        StyleTmp(status, 20f, UISkin.Tan, TextAlignmentOptions.Center, true);
+        Place(status.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -240f), new Vector2(500f, 40f));
+        StyleTmp(status, 22f, UISkin.OnAccent, TextAlignmentOptions.Center, true);
         status.textWrappingMode = TextWrappingModes.NoWrap;
         status.fontStyle = FontStyles.Bold;
         status.text = "Đang khởi động...";
 
-        RectTransform ornament = Child(canvas, "Ornament_Status");
-        Place(ornament, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -238f), new Vector2(660f, 12f));
-        Ornament(ornament, "Lines", 6f, 370f, 112f);
-        ((RectTransform)ornament.Find("Lines")).anchorMin = ((RectTransform)ornament.Find("Lines")).anchorMax = new Vector2(0.5f, 1f);
-
         RectTransform bar = Child(canvas, "ProgressBar");
-        Place(bar, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -306f), new Vector2(904f, 48f));
-        UISkin.SetSliced(Img(bar), UISkinSetup.S("Loading/Slide_Bar.png"), Color.white);
+        Place(bar, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -308f), new Vector2(896f, 40f));
+        UISkin.SetSliced(Img(bar), skin.progressTrack, Color.white);
         Img(bar).raycastTarget = false;
 
         RectTransform fillRt = Child(bar, "Fill");
-        Place(fillRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 1f), new Vector2(836f, 18f));
+        Place(fillRt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), new Vector2(876f, 22f));
         Image fill = Img(fillRt);
-        fill.sprite = UISkinSetup.S("Loading/Slide_Value.png");
+        fill.sprite = skin.progressFill;
         fill.type = Image.Type.Filled;
         fill.fillMethod = Image.FillMethod.Horizontal;
         fill.fillOrigin = 0;
@@ -151,8 +170,9 @@ public static partial class UISkinApplier
         fill.raycastTarget = false;
 
         TMP_Text percent = Tmp(canvas, "Txt_Percent", "68%");
-        Place(percent.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -366f), new Vector2(200f, 34f));
-        StyleTmp(percent, 21f, UISkin.Cream, TextAlignmentOptions.Center, true);
+        Place(percent.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -368f), new Vector2(200f, 34f));
+        StyleTmp(percent, 22f, UISkin.OnAccent, TextAlignmentOptions.Center, true);
+        percent.fontStyle = FontStyles.Bold;
 
         LoadingScreenView view = canvas.GetComponent<LoadingScreenView>();
         if (view == null)

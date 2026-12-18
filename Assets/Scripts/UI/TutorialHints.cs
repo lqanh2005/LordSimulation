@@ -6,8 +6,9 @@ using UnityEngine.UI;
 /// <summary>
 /// Hướng dẫn chơi lần đầu: một dòng gợi ý dưới thanh tài nguyên, tự chuyển bước khi người chơi làm xong
 /// (đi đúng MVP Flow trong GDD 5.3). Bỏ qua được; xem lại từ Cài đặt. Trạng thái lưu PlayerPrefs.
+/// Prefab: Popups/TutorialHints.prefab (sinh sẵn đầu màn chơi; root là dải gợi ý).
 /// </summary>
-public class TutorialHints : MonoBehaviour
+public class TutorialHints : BasePopup
 {
     private const string PrefStep = "tutorial.step";
     private const float CheckInterval = 0.5f;
@@ -18,35 +19,38 @@ public class TutorialHints : MonoBehaviour
         public Func<TutorialHints, bool> done;
     }
 
-    private static TutorialHints _instance;
+    [Header("Hướng dẫn")]
+    [SerializeField] private TextMeshProUGUI txtHint;
+    [SerializeField] private Button btnSkip;
 
     private Step[] _steps;
     private int _step;
     private float _nextCheck;
     private PlayerContain _contain;
-    private RectTransform _panel;
-    private TextMeshProUGUI _label;
     private bool _gateOpened;
 
-    public static void EnsureInstance()
-    {
-        if (_instance == null)
-            _instance = new GameObject("TutorialHints").AddComponent<TutorialHints>();
-    }
-
-    /// <summary>Bắt đầu lại từ bước đầu (nút "Xem lại hướng dẫn" trong Cài đặt).</summary>
+    /// <summary>
+    /// Bắt đầu lại từ bước đầu (nút "Xem lại hướng dẫn" trong Cài đặt). Ở Home chỉ đặt lại PlayerPrefs,
+    /// vào màn chơi sẽ hiện từ bước 1.
+    /// </summary>
     public static void Restart()
     {
         PlayerPrefs.SetInt(PrefStep, 0);
         PlayerPrefs.Save();
-        EnsureInstance();
-        _instance._step = 0;
-        _instance._gateOpened = false;
-        _instance.Refresh();
+        TutorialHints hints = PopupManager.Find<TutorialHints>();
+        if (hints == null)
+            return;
+        hints._step = 0;
+        hints._gateOpened = false;
+        hints.Refresh();
     }
 
-    private void Awake()
+    protected override void Awake()
     {
+        base.Awake();
+        if (btnSkip != null)
+            btnSkip.onClick.AddListener(Skip);
+
         _steps = new[]
         {
             new Step { text = "Người tị nạn đang chờ ở Cổng. Bấm <b>G</b> để kiểm duyệt: Cho vào / Từ chối / Cách ly.",
@@ -84,15 +88,13 @@ public class TutorialHints : MonoBehaviour
     private void OnGateUsed(object param)
     {
         // Mở bàn kiểm duyệt (kể cả bằng chuột vào Cổng) hoặc đã xử lý một người
-        ImmigrationPopupUI ui = FindFirstObjectByType<ImmigrationPopupUI>(FindObjectsInactive.Include);
-        if (ui != null && ui.IsOpen)
+        if (PopupManager.IsOpen<ImmigrationPopupUI>())
             _gateOpened = true;
     }
 
     private void Start()
     {
         _contain = FindFirstObjectByType<PlayerContain>();
-        EnsureUI();
         Refresh();
     }
 
@@ -104,8 +106,7 @@ public class TutorialHints : MonoBehaviour
 
         if (!_gateOpened)
         {
-            ImmigrationPopupUI ui = FindFirstObjectByType<ImmigrationPopupUI>(FindObjectsInactive.Include);
-            _gateOpened = ui != null && ui.IsOpen;
+            _gateOpened = PopupManager.IsOpen<ImmigrationPopupUI>();
         }
 
         if (_steps[_step].done(this))
@@ -127,14 +128,17 @@ public class TutorialHints : MonoBehaviour
 
     private void Refresh()
     {
-        EnsureUI();
-        if (_panel == null)
-            return;
-
         bool show = _step < _steps.Length;
-        _panel.gameObject.SetActive(show);
         if (show)
-            _label.text = $"<b>Hướng dẫn {_step + 1}/{_steps.Length}:</b> {_steps[_step].text}";
+        {
+            txtHint.text = $"<b>Hướng dẫn {_step + 1}/{_steps.Length}:</b> {_steps[_step].text}";
+            if (!IsOpen)
+                Show();
+        }
+        else if (IsOpen)
+        {
+            Hide();
+        }
     }
 
     // ===== Điều kiện =====
@@ -160,40 +164,4 @@ public class TutorialHints : MonoBehaviour
 
     private int Year() => _contain != null && _contain.globalSystemManager != null
         ? _contain.globalSystemManager.GetGlobalDataRef().currentYear : 1;
-
-    // ===== UI =====
-
-    private void EnsureUI()
-    {
-        if (_panel != null)
-            return;
-
-        Canvas canvas = RuntimeUIKit.FindHudCanvas();
-        if (canvas == null)
-            return;
-
-        GameObject go = new GameObject("TutorialPanel", typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup));
-        _panel = (RectTransform)go.transform;
-        _panel.SetParent(canvas.transform, false);
-        _panel.anchorMin = _panel.anchorMax = new Vector2(0.5f, 1f);
-        _panel.pivot = new Vector2(0.5f, 1f);
-        _panel.anchoredPosition = new Vector2(0f, -130f);
-        _panel.sizeDelta = new Vector2(900f, 54f);
-        RuntimeUIKit.StylePanel(go.GetComponent<Image>());
-
-        HorizontalLayoutGroup row = go.GetComponent<HorizontalLayoutGroup>();
-        row.padding = new RectOffset(24, 12, 8, 8);
-        row.spacing = 10f;
-        row.childControlWidth = row.childControlHeight = true;
-        row.childForceExpandWidth = false;
-        row.childForceExpandHeight = true;
-
-        _label = RuntimeUIKit.CreateText(_panel, "Text", 16f, FontStyles.Normal, TextAlignmentOptions.Left);
-        _label.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-
-        Image skip = RuntimeUIKit.CreateButton(_panel, "Skip", "Bỏ qua", Skip);
-        skip.gameObject.AddComponent<LayoutElement>().preferredWidth = 90f;
-
-        _panel.gameObject.SetActive(false);
-    }
 }

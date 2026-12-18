@@ -15,14 +15,128 @@ MonoBehaviour:
   m_GroupName: UI
   m_GUID: 166bb46ec4b652a4cb0df704aa46a538
   m_SerializeEntries:
-  - m_GUID: 126830b0cf78c6343831dc02080367fc
+  - m_GUID: 179d49353b665634e8a39c538175da5b
+    m_Address: Popup/PauseMenuController
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 1c54dbbe60fe59243a36c7b882b8c303
+    m_Address: Popup/TutorialHints
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 267a1baf45ff2a446bf5ec7a0cd05082
+    m_Address: Popup/TreasuryWindow
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 2797b2450c3b16b47a40649cd04d14f9
+    m_Address: Popup/BuildingInfoPopup
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 3c161892a8f5bc44c8c2b76d65ddff94
+    m_Address: Popup/GameOverPopupController
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 52337460485b18246827b52f8e574bd1
+    m_Address: Popup/ResearchTreePopupController
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 59dff082661adfa48a2d0dbffa79f6e9
     m_Address: UI/GateBackground
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 5da5bc7645f46ce45943194f06574763
+    m_Address: Popup/EdictPopupController
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 77aefd8986c5d824daa3fe9572f3dc29
+    m_Address: Popup/ResidentInfoPopup
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 7f713dd7797a4ae46a65a9f6bd749f9a
+    m_Address: Popup/ConfirmDialog
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: 8fb66cf76d405b44ebdb96a9e31f0931
+    m_Address: Popup/EmergencyCard
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
   - m_GUID: a76c7816302898a409b871234f03c411
     m_Address: UI/UISkin
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: a82bc9a12c58ce54e91841a81f5eef4c
+    m_Address: Popup/StorageWindow
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: b6c7137cb3608594c9a90bc1a5f316b9
+    m_Address: Popup/MailWindow
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: bc16bf648defecc4caeec8107622efa6
+    m_Address: Popup/SettingsPopup
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: bd65bfccc51114142b6ae220c33e2914
+    m_Address: Popup/FarmCropPopup
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: c01a2d3fe866eda48b48f860e8ebd328
+    m_Address: Popup/LetterWindow
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: cb9b926d86628e346bb8f2803ed7120a
+    m_Address: Popup/SaveLoadWindow
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: cc0ace223ddd9804387025e16a27c300
+    m_Address: Popup/ImmigrationPopupUI
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: dc2080750bcc2504393abb06ebe9e062
+    m_Address: Popup/NoticeWindow
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
+  - m_GUID: e590fc142335c6a48a65c42a7b86f241
+    m_Address: Popup/MerchantPopup
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

@@ -44,381 +44,42 @@ public static partial class UISkinApplier
             return;
         }
 
-        StyleSpeedControls(hud);
-        StyleSeasonClock(hud);
-        StyleResources(hud);
-        StyleTopRight(hud);
-        StyleCityStatus(hud);
-        StyleNotifications(hud);
-        StyleRightMenu(hud);
-        StyleBuildBar(hud);
+        StyleHudV2(hud);   // UISkinApplier.Hud.cs
 
         HUDButtonBinder binder = hud.GetComponent<HUDButtonBinder>();
         if (binder == null)
             binder = Undo.AddComponent<HUDButtonBinder>(hud.gameObject);
-        SetRef(binder, "btnGate", R(hud, "Btn_Cống")?.GetComponent<Button>());
-        SetRef(binder, "btnNotices", R(hud, "Btn_Thông báo")?.GetComponent<Button>());
+        SetRef(binder, "btnGate", HudButton(hud, "Btn_Cống"));
+        SetRef(binder, "btnNotices", HudButton(hud, "Btn_Thông báo"));
+        SetRef(binder, "btnMap", HudButton(hud, "Btn_Bản đồ"));
+        SetRef(binder, "btnStorage", HudButton(hud, "Btn_Kho"));
+        SetRef(binder, "btnTax", HudButton(hud, "Btn_Thuế"));
+        SetRef(binder, "btnEdicts", HudButton(hud, "Btn_Luật"));
+        SetRef(binder, "btnResearch", HudButton(hud, "Btn_Nghiên cứu"));
+        SetRef(binder, "btnPause", HudButton(hud, "Btn_Cài đặt"));
+        SetRef(binder, "btnLetter", HudButton(hud, "Btn_Thư"));
 
         End(scene);
     }
 
-    private static void StyleSpeedControls(Transform hud)
+    /// <summary>Nút HUD theo tên, tìm cả trong khung con (vd. TopRightPanel/Btn_Thư).</summary>
+    private static Button HudButton(Transform hud, string name)
     {
-        RectTransform group = R(hud, "SpeedControls");
-        if (group == null) return;
-        PlaceTopLeft(group, 34f, 26f, 258f, 62f);
-
-        RectTransform pause = R(group, "Btn_Pause");
-        PlaceTopLeft(pause, 0f, 0f, 62f, 62f);
-        SquareButton(pause, skin.iconPause, 16f, 24f);
-        Hide(pause, "Label");
-
-        RectTransform panel = R(group, "SpeedPanel");
-        PlaceTopLeft(panel, 72f, 0f, 186f, 62f);
-        UISkin.SetSliced(panel.GetComponent<Image>(), skin.popupFrame, Color.white, HudFramePpu);
-
-        for (int i = 0; i < 3; i++)
+        foreach (Transform t in hud.GetComponentsInChildren<Transform>(true))
         {
-            RectTransform btn = R(panel, "Btn_x" + (i + 1));
-            if (btn == null) continue;
-            Place(btn, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(17f + i * 58f, 0f), new Vector2(42f, 42f));
-            UISkin.SetSliced(btn.GetComponent<Image>(), i == 0 ? skin.squareButtonActive : skin.squareButton, Color.white);
-            UISkin.SetButtonTint(btn.GetComponent<Button>());
-            Label(btn, "Label", 18f, UISkin.Cream);
+            if (t.name == name)
+                return t.GetComponent<Button>();
         }
-
-        GameSpeedHUDController speed = group.GetComponent<GameSpeedHUDController>();
-        if (speed != null)
-        {
-            SetColor(speed, "normalColor", Color.white);
-            SetColor(speed, "activeColor", Color.white);
-        }
+        return null;
     }
 
-    private static void StyleSeasonClock(Transform hud)
-    {
-        RectTransform panel = R(hud, "SeasonClock");
-        if (panel == null) return;
+    // Thứ tự theo HUD 18/12/2026; tên cũ (Res_Iron, Row_Reputation) giữ để scene cũ vẫn áp được. Mỗi ô gắn HUDStatItem.
+    private static readonly string[] ResourceItems = { "Res_Food", "Res_Wood", "Res_Coal", "Res_Gold", "Res_Herb", "Res_Medicine", "Res_Iron" };
+    private static readonly string[] StatusRows = { "Row_Population", "Row_Infection", "Row_Fame", "Row_Riot", "Row_Happiness", "Row_Reputation" };
 
-        const float seasonWidth = 220f;
-        const float resourcesWidth = 900f;
-        float left = -(seasonWidth + 10f + resourcesWidth) * 0.5f;
-        Place(panel, new Vector2(0.5f, 1f), new Vector2(0f, 1f), new Vector2(left, -26f), new Vector2(seasonWidth, 62f));
-        UISkin.SetSliced(panel.GetComponent<Image>(), skin.popupFrame, Color.white, HudFramePpu);
-
-        SetActive(panel, "RingRoot", false);
-        SetActive(panel, "Txt_MonthAndYear", false);
-
-        RectTransform icon = Child(panel, "Icon_Season");
-        Place(icon, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(36f, 0f), new Vector2(32f, 32f));
-        UISkin.SetIcon(Img(icon), skin.iconSun);
-        Img(icon).raycastTarget = false;
-
-        TMP_Text title = T(panel, "Txt_DayAndSeason");
-        Place(title.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(62f, -12f), new Vector2(150f, 22f));
-        StyleTmp(title, 16f, UISkin.Cream, TextAlignmentOptions.Left);
-        title.text = "Mùa Xuân, Năm 1";
-
-        RectTransform barBg = Child(panel, "SeasonProgress");
-        Place(barBg, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(62f, -40f), new Vector2(136f, 5f));
-        UISkin.SetSliced(Img(barBg), skin.fillWhite, new Color32(0x5A, 0x52, 0x46, 0xFF), 4f);
-        Img(barBg).raycastTarget = false;
-
-        RectTransform fillRt = Child(barBg, "Fill");
-        Stretch(fillRt);
-        Image fill = Img(fillRt);
-        fill.sprite = skin.fillWhite;
-        fill.type = Image.Type.Filled;
-        fill.fillMethod = Image.FillMethod.Horizontal;
-        fill.fillOrigin = 0;
-        fill.fillAmount = 0.6f;
-        fill.color = UISkin.Cream;
-        fill.raycastTarget = false;
-
-        SeasonClockHUD clock = panel.GetComponent<SeasonClockHUD>();
-        if (clock != null)
-        {
-            SetRef(clock, "txtDayAndSeason", null);
-            SetRef(clock, "txtMonthAndYear", null);
-            SetRef(clock, "txtSeasonAndYear", title);
-            SetRef(clock, "seasonProgressFill", fill);
-        }
-    }
-
-    private static readonly string[] ResourceItems = { "Res_Wood", "Res_Iron", "Res_Food", "Res_Coal", "Res_Gold", "Res_Medicine" };
-
-    private static void StyleResources(Transform hud)
-    {
-        RectTransform panel = R(hud, "ResourcesPanel");
-        if (panel == null) return;
-
-        const float seasonWidth = 220f;
-        const float width = 900f;
-        float left = -(seasonWidth + 10f + width) * 0.5f + seasonWidth + 10f;
-        Place(panel, new Vector2(0.5f, 1f), new Vector2(0f, 1f), new Vector2(left, -26f), new Vector2(width, 62f));
-        UISkin.SetSliced(panel.GetComponent<Image>(), skin.popupFrame, Color.white, HudFramePpu);
-
-        Sprite[] icons = { skin.resWood, skin.resStone, skin.resFood, skin.resCoal, skin.resGold, skin.resMedicine };
-        const float pad = 12f;
-        float itemWidth = (width - pad * 2f) / ResourceItems.Length;
-
-        int separator = 0;
-        foreach (Transform child in panel)
-        {
-            if (child.name != "Separator") continue;
-            separator++;
-            RectTransform sep = (RectTransform)child;
-            Place(sep, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(pad + separator * itemWidth, 0f), new Vector2(1f, 30f));
-            sep.GetComponent<Image>().color = new Color32(0x6E, 0x58, 0x38, 0xFF);
-        }
-
-        for (int i = 0; i < ResourceItems.Length; i++)
-        {
-            RectTransform item = R(panel, ResourceItems[i]);
-            if (item == null) continue;
-            Place(item, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(pad + i * itemWidth, 0f), new Vector2(itemWidth, 44f));
-
-            RectTransform icon = R(item, "Icon");
-            Place(icon, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(30f, 0f), new Vector2(32f, 28f));
-            UISkin.SetIcon(icon.GetComponent<Image>(), icons[i]);
-
-            SetActive(item, "Txt_Name", false);
-
-            TMP_Text value = T(item, "Txt_Value");
-            Place(value.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(54f, 0f), new Vector2(52f, 30f));
-            StyleTmp(value, 18f, UISkin.Cream, TextAlignmentOptions.Left);
-
-            TMP_Text rate = Tmp(item, "Txt_Rate", "0/th");
-            rate.raycastTarget = false;
-            rate.textWrappingMode = TextWrappingModes.NoWrap;
-            Place(rate.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(104f, 0f), new Vector2(itemWidth - 106f, 30f));
-            StyleTmp(rate, 12f, UISkin.Positive, TextAlignmentOptions.Left);
-
-            TopBarHUDController bar = hud.GetComponent<TopBarHUDController>();
-            if (bar != null)
-                SetRef(bar, "txt" + ResourceItems[i].Substring(4) + "Rate", rate);
-        }
-
-        TopBarHUDController topBar = hud.GetComponent<TopBarHUDController>();
-        if (topBar != null)
-        {
-            SetColor(topBar, "rateColor", new Color32(0x6F, 0xCF, 0x7A, 0xFF));
-            SetColor(topBar, "zeroRateColor", UISkin.Muted);
-        }
-    }
-
-    private static void StyleTopRight(Transform hud)
-    {
-        (string name, Sprite icon)[] buttons =
-        {
-            ("Cài đặt", skin.iconSetting),
-            ("Thư", skin.iconLetter),
-            ("Thông báo", skin.iconNotice)
-        };
-
-        for (int i = 0; i < buttons.Length; i++)
-        {
-            RectTransform btn = R(hud, "Btn_" + buttons[i].name);
-            if (btn == null) continue;
-            Place(btn, Vector2.one, Vector2.one, new Vector2(-33f - i * 72f, -26f), new Vector2(62f, 62f));
-            SquareButton(btn, buttons[i].icon, 26f, 26f);
-            SetActive(hud, "Label_" + buttons[i].name, false);
-        }
-    }
-
-    private static readonly string[] StatusRows = { "Row_Population", "Row_Infection", "Row_Happiness", "Row_Riot", "Row_Reputation" };
-
-    private static void StyleCityStatus(Transform hud)
-    {
-        RectTransform panel = R(hud, "CityStatusPanel");
-        if (panel == null) return;
-
-        const float width = 236f;
-        const float headerHeight = 44f;
-        const float rowStride = 38f;
-        float height = headerHeight + 10f + StatusRows.Length * rowStride + 8f;
-        PlaceTopLeft(panel, 34f, 120f, width, height);
-        UISkin.SetSliced(panel.GetComponent<Image>(), skin.popupFrame, Color.white, HudFramePpu);
-
-        RectTransform header = R(panel, "Header");
-        PlaceTopLeft(header, 0f, 0f, width, headerHeight);
-        header.GetComponent<Image>().color = Color.clear;
-        RectTransform line = Child(header, "Line");
-        Place(line, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(width - 24f, 1f));
-        Img(line).color = new Color32(0x6E, 0x58, 0x38, 0xFF);
-        Img(line).raycastTarget = false;
-
-        TMP_Text title = T(header, "Txt_Title");
-        StyleTmp(title, 17f, UISkin.Cream, TextAlignmentOptions.Center, true);
-
-        Sprite[] icons = { skin.statPopulation, skin.statDisease, skin.statStability, skin.statRiot, skin.statReputation };
-        Color[] valueColors = { UISkin.Positive, UISkin.Negative, UISkin.Positive, UISkin.Cream, UISkin.Tan };
-        for (int i = 0; i < StatusRows.Length; i++)
-        {
-            RectTransform row = R(panel, StatusRows[i]);
-            if (row == null) continue;
-            PlaceTopLeft(row, 22f, headerHeight + 10f + i * rowStride, width - 36f, 32f);
-
-            RectTransform icon = R(row, "Icon");
-            Place(icon, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(22f, 22f));
-            UISkin.SetIcon(icon.GetComponent<Image>(), icons[i]);
-
-            TMP_Text label = T(row, "Txt_Label");
-            Place(label.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(34f, 0f), new Vector2(96f, 30f));
-            StyleTmp(label, 17f, UISkin.Cream, TextAlignmentOptions.Left);
-
-            TMP_Text value = T(row, "Txt_Value");
-            Place(value.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(132f, 0f), new Vector2(70f, 30f));
-            StyleTmp(value, 17f, valueColors[i], TextAlignmentOptions.Left);
-        }
-    }
-
-    private static void StyleNotifications(Transform hud)
-    {
-        RectTransform group = R(hud, "Notifications");
-        if (group == null) return;
-
-        RectTransform status = R(hud, "CityStatusPanel");
-        float top = status != null ? -status.anchoredPosition.y + status.sizeDelta.y + 18f : 400f;
-        PlaceTopLeft(group, 34f, top, 720f, 300f);
-
-        string[] notices = { "Notice_Reminder", "Notice_Warning" };
-        for (int i = 0; i < notices.Length; i++)
-        {
-            RectTransform item = R(group, notices[i]);
-            if (item == null) continue;
-            PlaceTopLeft(item, 0f, i * 64f, i == 0 ? 222f : 304f, 52f);
-            UISkin.SetSliced(item.GetComponent<Image>(), skin.popupFrame, Color.white, HudFramePpu);
-
-            SetActive(item, "Icon", false);
-
-            TMP_Text text = T(item, "Txt_Message");
-            Place(text.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(30f, 0f), new Vector2(item.sizeDelta.x - 78f, 30f));
-            StyleTmp(text, 16f, UISkin.Cream, TextAlignmentOptions.Left);
-
-            RectTransform close = R(item, "Btn_Close");
-            if (close != null)
-            {
-                Place(close, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-12f, 0f), new Vector2(22f, 22f));
-                UISkin.SetIcon(close.GetComponent<Image>(), skin.closeIcon, new Color(1f, 1f, 1f, 0.7f));
-                Hide(close, "Label");
-            }
-        }
-    }
-
-    private static void StyleRightMenu(Transform hud)
-    {
-        (string name, Sprite icon)[] buttons =
-        {
-            ("Cống", skin.iconGate),
-            ("Nghiên cứu", skin.iconResearch),
-            ("Luật", skin.iconLaw),
-            ("Thuế", skin.iconTax)
-        };
-
-        for (int i = 0; i < buttons.Length; i++)
-        {
-            RectTransform btn = R(hud, "Btn_" + buttons[i].name);
-            if (btn == null) continue;
-            Place(btn, Vector2.one, Vector2.one, new Vector2(-33f, -193f - i * 72f), new Vector2(62f, 62f));
-            SquareButton(btn, buttons[i].icon, 30f, 30f);
-            SetActive(hud, "Label_" + buttons[i].name, false);
-        }
-    }
-
-    // Bỏ nhóm "Xây dựng" (gộp mọi công trình) và "Trang trí" — chỉ giữ nhóm theo loại
+    // Bỏ nhóm "Xây dựng" (gộp mọi công trình) và "Trang trí" - chỉ giữ nhóm theo loại
     private static readonly string[] BuildButtons = { "Nhà ở", "Sản xuất", "Nông nghiệp", "Hạ tầng", "Phá dỡ" };
     private static readonly string[] RemovedBuildButtons = { "Xây dựng", "Trang trí" };   // Trang trí chỉ có Xe goòng, nay gộp vào Mỏ
-
-    private const float BuildButtonSize = 66f;
-    private const float BuildLabelHeight = 18f;
-
-    private static void StyleBuildBar(Transform hud)
-    {
-        RectTransform bar = R(hud, "BuildBar");
-        if (bar == null) return;
-
-        foreach (string removed in RemovedBuildButtons)
-        {
-            RectTransform old = R(bar, "Btn_" + removed);
-            if (old != null)
-                Undo.DestroyObjectImmediate(old.gameObject);
-        }
-
-        const float size = BuildButtonSize;
-        const float spacing = 16f;        // rộng hơn để chữ dưới icon không chạm nhau
-        const float padX = 22f;
-        const float padTop = 14f;
-        const float labelGap = 3f;
-        const float padBottom = 10f;
-        float width = padX * 2f + BuildButtons.Length * size + (BuildButtons.Length - 1) * spacing;
-        float height = padTop + size + labelGap + BuildLabelHeight + padBottom;
-        Place(bar, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 28f), new Vector2(width, height));
-        UISkin.SetSliced(bar.GetComponent<Image>(), skin.popupFrame, Color.white, 3f);
-
-        Sprite[] icons = { skin.iconHouse, skin.iconProduct, skin.iconAgriculture, skin.iconInfrastructure, skin.deleteIcon };
-        for (int i = 0; i < BuildButtons.Length; i++)
-        {
-            RectTransform btn = R(bar, "Btn_" + BuildButtons[i]);
-            if (btn == null) continue;
-            Place(btn, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(padX + i * (size + spacing), -padTop), new Vector2(size, size));
-            SquareButton(btn, icons[i], 34f, 34f);
-
-            // Tên nhóm nằm ngay dưới nút (ngoài khung nút)
-            TMP_Text label = Tmp(btn, "Label", BuildButtons[i]);
-            Undo.RecordObject(label, "Apply UI Skin");
-            label.text = BuildButtons[i];
-            label.raycastTarget = false;
-            label.textWrappingMode = TextWrappingModes.NoWrap;
-            label.overflowMode = TextOverflowModes.Overflow;
-            Place(label.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -labelGap), new Vector2(size + spacing, BuildLabelHeight));
-            StyleTmp(label, 14f, UISkin.Cream, TextAlignmentOptions.Center);
-            SetActive(btn, "Label", true);
-        }
-
-        BuildMenuController menu = bar.GetComponent<BuildMenuController>();
-        if (menu != null)
-            SetColor(menu, "demolishActiveColor", Color.white);
-
-        StyleBuildOptions(hud, bar);
-    }
-
-    private static void StyleBuildOptions(Transform hud, RectTransform bar)
-    {
-        RectTransform options = R(hud, "BuildOptions");
-        if (options == null) return;
-
-        // Bảng công trình nằm ngay trên thanh xây dựng (thanh cao hơn vì có chữ)
-        Undo.RecordObject(options, "Apply UI Skin");
-        options.anchoredPosition = new Vector2(options.anchoredPosition.x, bar.anchoredPosition.y + bar.sizeDelta.y + 12f);
-
-        UISkin.SetSliced(options.GetComponent<Image>(), skin.popupFrame, Color.white, HudFramePpu);
-        GridLayoutGroup grid = options.GetComponent<GridLayoutGroup>();
-        if (grid != null)
-        {
-            grid.padding = new RectOffset(18, 18, 18, 18);
-            grid.spacing = new Vector2(10f, 10f);
-            grid.cellSize = new Vector2(190f, 64f);
-        }
-
-        RectTransform template = R(options, "Option_Template");
-        if (template == null) return;
-        UISkin.SetSliced(template.GetComponent<Image>(), skin.boxGold, Color.white);
-        UISkin.SetButtonTint(template.GetComponent<Button>());
-        TMP_Text name = T(template, "Txt_Name");
-        TMP_Text cost = T(template, "Txt_Cost");
-        StretchTop(name.rectTransform, 9f, 26f, 8f);
-        StretchBottom(cost.rectTransform, 9f, 20f, 8f);
-        StyleTmp(name, 17f, UISkin.Cream, TextAlignmentOptions.Center);
-        StyleTmp(cost, 13f, UISkin.Tan, TextAlignmentOptions.Center);
-
-        BuildOptionView view = template.GetComponent<BuildOptionView>();
-        if (view != null)
-        {
-            SetColor(view, "affordableCostColor", UISkin.Tan);
-            SetColor(view, "missingCostColor", UISkin.Negative);
-        }
-    }
 
     // ==========================================
     // KHỐI DÙNG CHUNG

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Hiệu ứng thụ động hàng tháng của công trình không cần thợ (CityHall, WaterWell, Campfire, trang trí).
+/// Hiệu ứng thụ động hàng tháng của công trình không cần thợ (CityHall, WaterWell, Lửa trại, Lò sưởi, trang trí).
 /// Áp dụng trong GlobalSystemManager khi sang tháng.
 /// </summary>
 public static class BuildingEffectRules
@@ -13,8 +13,15 @@ public static class BuildingEffectRules
     public const float WellDiseaseReductionMax = 0.012f;
     public const float WellRiotReduction = 0.3f;
 
-    // Lửa trại: sưởi ấm miễn phí vào mùa đông (không tốn than)
-    public const int CampfireWarmPeople = 6;
+    // Lửa trại (đốt gỗ) và Lò sưởi (BuildingType.Furnace - bản nâng cấp, đốt than): mùa đông đốt nhiên liệu,
+    // sưởi người vô gia cư trước (đêm họ tụ quanh lửa), còn dư chỗ thì bớt người lạnh trong nhà.
+    // Thiếu nhiên liệu thì sưởi được phần tương ứng. Ngoài mùa đông không đốt.
+    public const int CampfireWarmPeople = 5;
+    public const int CampfireWoodPerMonth = 4;
+    public const int FireplaceWarmPeople = 15;
+    public const int FireplaceCoalPerMonth = 8;
+
+    public static bool IsHeater(BuildingType type) => type == BuildingType.Campfire || type == BuildingType.Furnace;
 
     // Trang trí (Xe goòng trong save cũ): giảm nguy cơ bạo loạn. Trần chung với Giếng nước.
     public const float DecorRiotReduction = 0.3f;
@@ -26,7 +33,9 @@ public static class BuildingEffectRules
         public float reputation;
         public bool hasTaxOffice;
         public float diseaseReduction;
-        public int warmPeople;
+        public int warmPeople;   // Sưởi miễn phí (nghiên cứu Cách nhiệt), cộng cho người có nhà
+        public int campfires;    // Lửa trại đang hoạt động
+        public int fireplaces;   // Lò sưởi đang hoạt động
         public float riotReduction;
         public int wells;   // Số Giếng nước đang hoạt động -> sức cấp nước (WaterRules)
     }
@@ -64,7 +73,10 @@ public static class BuildingEffectRules
                     fx.wells++;
                     break;
                 case BuildingType.Campfire:
-                    fx.warmPeople += CampfireWarmPeople;
+                    fx.campfires++;
+                    break;
+                case BuildingType.Furnace:
+                    fx.fireplaces++;
                     break;
                 default:
                     if (IsDecoration(b.buildingType))

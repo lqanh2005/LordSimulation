@@ -59,7 +59,7 @@ public class TopBarHUDController : MonoBehaviour
             txtGold.raycastTarget = true;
             Button goldButton = txtGold.gameObject.AddComponent<Button>();
             goldButton.transition = Selectable.Transition.None;
-            goldButton.onClick.AddListener(TreasuryWindow.Toggle);
+            goldButton.onClick.AddListener(PopupManager.Toggle<TreasuryWindow>);
         }
 
         if (globalSystemManager != null)
@@ -170,7 +170,9 @@ public class TopBarHUDController : MonoBehaviour
         UpdateRate(txtMedicineRate, net.medicine);
 
         // Cập nhật chỉ số dân sinh
-        if (txtPopulation != null) txtPopulation.text = FormatNumber(data.totalPopulation);
+        // "12/60" = dân số / sức chứa các nhà đang ở được (mockup HUD V2)
+        if (txtPopulation != null)
+            txtPopulation.text = $"{FormatNumber(data.totalPopulation)}/{FormatNumber(GetHousingCapacity(data.totalPopulation))}";
         if (txtHappiness != null) txtHappiness.text = $"{data.overallHappiness:F0}%";
         if (txtInfection != null)
         {
@@ -182,13 +184,53 @@ public class TopBarHUDController : MonoBehaviour
         UpdateReputation(data.reputation);
     }
 
+    /// <summary>
+    /// Tổng chỗ ở của các nhà đã xây xong + nối đường, quy theo tỉ lệ mẫu đại diện / dân số thật
+    /// để cùng đơn vị với dân số trên HUD.
+    /// </summary>
+    public static int GetHousingCapacity(int population)
+    {
+        PlayerContain contain = GamePlayController.Instance != null ? GamePlayController.Instance.playerContain : null;
+        if (contain == null || contain.buildingManager == null)
+            return 0;
+
+        BuildingManager buildings = contain.buildingManager;
+        int capacity = 0;
+        for (int i = 0; i < buildings.activeCount; i++)
+        {
+            ref BuildingData b = ref buildings.GetBuildingRef(i);
+            if (ResidentAssignmentRules.IsNormalHousing(b.buildingType) && ResidentAssignmentRules.IsBuildingAcceptingResidents(in b))
+                capacity += EmergencyOrders.GetHousingCapacity(in b);
+        }
+
+        int aliveSample = 0;
+        ResidentManager residents = contain.residentManager;
+        if (residents != null)
+        {
+            for (int i = 0; i < residents.activeCount; i++)
+                if (residents.GetResidentRef(i).isAlive) aliveSample++;
+        }
+        float scale = aliveSample > 0 && population > aliveSample ? (float)population / aliveSample : 1f;
+        return Mathf.RoundToInt(capacity * scale);
+    }
+
+    // Sức chứa nhà đổi khi xây xong / phá nhà mà không kèm sự kiện tài nguyên -> làm mới định kỳ
+    private float _nextHousingRefresh;
+    private void Update()
+    {
+        if (globalSystemManager == null || Time.unscaledTime < _nextHousingRefresh)
+            return;
+        _nextHousingRefresh = Time.unscaledTime + 1f;
+        UpdateResourceDisplay();
+    }
+
     private void UpdateReputation(float reputation)
     {
         if (txtReputation == null) return;
 
         // Reputation 0–100, mốc 50 (GDD 9.6)
         int value = Mathf.RoundToInt(reputation);
-        string color = value >= 60 ? "#3FC14F" : value < 40 ? "#E04B4B" : "#D6BD8B";
+        string color = value >= 60 ? "#2F7A3E" : value < 40 ? "#B8432C" : "#332111";   // đậm cho nền sáng (skin V2)
         txtReputation.text = $"<color={color}>{value}</color>";
     }
 

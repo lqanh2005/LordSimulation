@@ -68,7 +68,7 @@ MonoBehaviour:
     maxWorkers: 0
     visualPrefab: {fileID: 2846208469490925744, guid: b037252042d2abf4691e33e48b70e54f, type: 3}
   - type: 6
-    displayName: "X\u01B0\u1EDFng l\xF2"
+    displayName: "L\xF2 s\u01B0\u1EDFi"
     size: 3
     costWood: 40
     costGold: 60
@@ -96,13 +96,13 @@ MonoBehaviour:
     visualPrefab: {fileID: 4236990333144431467, guid: 8fd9c234b362de4499d5f8e8ada90f80, type: 3}
   - type: 7
     displayName: "Tr\u01B0\u1EDDng h\u1ECDc"
-    size: 3
+    size: 9
     costWood: 50
     costGold: 60
     constructionMonths: 0
     maxOccupancy: 0
     maxWorkers: 0
-    visualPrefab: {fileID: 7184357182951279596, guid: d77f68f7e4383ad45acd326e3641c371, type: 3}
+    visualPrefab: {fileID: 2007182338936137950, guid: 4784de8891475034dbe9c621a08dfaa9, type: 3}
   - type: 8
     displayName: "Tr\u1EA1m g\xE1c"
     size: 1

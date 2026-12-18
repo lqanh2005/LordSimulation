@@ -87,10 +87,10 @@ public static class UIWidgets
     }
 
     /// <summary>
-    /// Cửa sổ chuẩn mockup: lớp phủ tối + khung BackPopup + tiêu đề vàng có gạch hai bên + nút X.
+    /// Cửa sổ chuẩn mockup V2: lớp phủ mờ + khung kem viền xanh xám + dải tiêu đề xanh (chữ trắng) + nút X đỏ.
     /// </summary>
     public static Window CreateWindow(Transform parent, string name, Vector2 size, string title, UnityAction onClose,
-        float titleY = 56f, float ornamentGap = -1f, float ornamentLine = 155f)
+        float titleY = 56f, float ornamentGap = -1f, float ornamentLine = 155f, Sprite icon = null)
     {
         var window = new Window();
 
@@ -100,19 +100,28 @@ public static class UIWidgets
 
         window.frame = Rect(window.overlay, "Window");
         Center(window.frame, size.x, size.y);
-        Image(window.frame, Skin != null ? Skin.popupFrame : null, Skin != null ? Color.white : RuntimeUIKit.PanelColor, true);
+        Image(window.frame, Skin != null ? Skin.popupFrame : null, Skin != null ? Color.white : RuntimeUIKit.PanelColor, true)
+            .pixelsPerUnitMultiplier = 2f;   // khung V2 vẽ gấp đôi: góc 24px, viền ~4px
 
         if (!string.IsNullOrEmpty(title))
         {
-            window.title = Text(window.frame, "Txt_Title", title, 30f, UISkin.GoldBright, TextAlignmentOptions.Center, true);
-            RectTransform tr = window.title.rectTransform;
-            tr.anchorMin = tr.anchorMax = new Vector2(0.5f, 1f);
-            tr.pivot = new Vector2(0.5f, 0.5f);
-            tr.anchoredPosition = new Vector2(0f, -titleY);
-            tr.sizeDelta = new Vector2(400f, 44f);
+            if (Skin != null && Skin.headerRibbon != null)
+            {
+                window.title = Text(window.frame, "Txt_Title", title, 28f, UISkin.OnAccent, TextAlignmentOptions.Left, true);
+                HeaderBar(window.frame, window.title, titleY, size.x, 62f, 6f, icon);
+            }
+            else
+            {
+                window.title = Text(window.frame, "Txt_Title", title, 30f, UISkin.GoldBright, TextAlignmentOptions.Center, true);
+                RectTransform tr = window.title.rectTransform;
+                tr.anchorMin = tr.anchorMax = new Vector2(0.5f, 1f);
+                tr.pivot = new Vector2(0.5f, 0.5f);
+                tr.anchoredPosition = new Vector2(0f, -titleY);
+                tr.sizeDelta = new Vector2(400f, 44f);
 
-            float gap = ornamentGap >= 0f ? ornamentGap : Mathf.Max(80f, window.title.GetPreferredValues(title).x + 40f);
-            Ornament(window.frame, titleY, gap, ornamentLine);
+                float gap = ornamentGap >= 0f ? ornamentGap : Mathf.Max(80f, window.title.GetPreferredValues(title).x + 40f);
+                Ornament(window.frame, titleY, gap, ornamentLine);
+            }
         }
 
         if (onClose != null)
@@ -121,7 +130,7 @@ public static class UIWidgets
             close.anchorMin = close.anchorMax = Vector2.one;
             close.pivot = new Vector2(0.5f, 0.5f);
             close.anchoredPosition = new Vector2(-46f, -titleY);
-            close.sizeDelta = new Vector2(30f, 30f);
+            close.sizeDelta = new Vector2(36f, 36f);
             Image img = Image(close, null, Color.white, true);
             UISkin.SetIcon(img, Skin != null ? Skin.closeIcon : null);
             if (img.sprite == null)
@@ -133,6 +142,96 @@ public static class UIWidgets
 
         UIPopupAnim.Attach(window.overlay.gameObject, window.frame);
         return window;
+    }
+
+    /// <summary>Màu dải tiêu đề nhạt chạy ngang popup (mockup V2).</summary>
+    public static readonly Color HeaderBandColor = new Color32(0xB9, 0xC8, 0xAE, 0xFF);
+
+    /// <summary>
+    /// Tiêu đề popup kiểu mockup V2: dải xanh nhạt chạy hết chiều ngang + dải xanh lá vát phải ở mép trái,
+    /// chữ tiêu đề trắng căn trái, bóng thành phố mờ bên phải (khi còn chỗ, chừa nút đóng). Tạo / cập nhật
+    /// Header_Band, Header_Skyline, Header_Ribbon, Header_Icon trong cha của title (chạy lại an toàn, dùng chung
+    /// cho cửa sổ dựng lúc chạy và popup có sẵn trong scene). centerY tính từ mép trên của cha.
+    /// icon: hình trước tiêu đề (null = không có); ribbonWidth > 0: độ rộng dải xanh cố định;
+    /// ribbonSprite: dải khác màu (vd. vàng cho Cảnh báo), null = dải xanh của skin.
+    /// </summary>
+    public static void HeaderBar(RectTransform parent, TMP_Text title, float centerY, float parentWidth,
+        float height = 62f, float inset = 6f, Sprite icon = null, float ribbonWidth = 0f, Sprite ribbonSprite = null)
+    {
+        if (parent == null || title == null || Skin == null || Skin.headerRibbon == null)
+            return;
+
+        RectTransform band = Child(parent, "Header_Band");
+        band.SetSiblingIndex(0);
+        band.anchorMin = new Vector2(0f, 1f);
+        band.anchorMax = new Vector2(1f, 1f);
+        band.pivot = new Vector2(0.5f, 0.5f);
+        band.sizeDelta = new Vector2(-2f * inset, height);
+        band.anchoredPosition = new Vector2(0f, -centerY);
+        Image(band, Skin.fillWhite, HeaderBandColor).pixelsPerUnitMultiplier = 8f;
+
+        float iconSpace = icon != null ? height * 0.62f + 12f : 0f;
+        float textWidth = title.GetPreferredValues(title.text).x;
+        float ribbonW = ribbonWidth > 0f ? ribbonWidth : Mathf.Min(parentWidth * 0.7f, textWidth + iconSpace + 110f);
+
+        // Bóng thành phố: sát đáy dải, chừa 70px bên phải cho nút đóng; không đủ chỗ thì bỏ
+        const float skylineW = 180f, skylineH = 46f, closeSpace = 74f;
+        RectTransform skyline = Child(parent, "Header_Skyline");
+        bool showSkyline = Skin.headerSkyline != null
+            && parentWidth - inset - closeSpace - skylineW >= inset + ribbonW + 16f;
+        skyline.gameObject.SetActive(showSkyline);
+        if (showSkyline)
+        {
+            skyline.SetSiblingIndex(1);
+            skyline.anchorMin = skyline.anchorMax = new Vector2(1f, 1f);
+            skyline.pivot = new Vector2(1f, 0f);
+            skyline.anchoredPosition = new Vector2(-(inset + closeSpace), -(centerY + height * 0.5f));
+            skyline.sizeDelta = new Vector2(skylineW, Mathf.Min(skylineH, height - 8f));
+            Image(skyline, Skin.headerSkyline, Color.white).type = UnityEngine.UI.Image.Type.Simple;
+        }
+
+        RectTransform ribbon = Child(parent, "Header_Ribbon");
+        ribbon.SetSiblingIndex(showSkyline ? 2 : 1);
+        ribbon.anchorMin = ribbon.anchorMax = new Vector2(0f, 1f);
+        ribbon.pivot = new Vector2(0f, 0.5f);
+        ribbon.anchoredPosition = new Vector2(inset, -centerY);
+        ribbon.sizeDelta = new Vector2(ribbonW, height);
+        Image(ribbon, ribbonSprite != null ? ribbonSprite : Skin.headerRibbon, Color.white);
+
+        RectTransform iconRt = parent.Find("Header_Icon") as RectTransform;
+        if (icon != null)
+        {
+            if (iconRt == null)
+                iconRt = Child(parent, "Header_Icon");
+            iconRt.gameObject.SetActive(true);
+            iconRt.SetSiblingIndex(ribbon.GetSiblingIndex() + 1);
+            iconRt.anchorMin = iconRt.anchorMax = new Vector2(0f, 1f);
+            iconRt.pivot = new Vector2(0f, 0.5f);
+            float size = height * 0.62f;
+            iconRt.anchoredPosition = new Vector2(inset + 22f, -centerY);
+            iconRt.sizeDelta = new Vector2(size, size);
+            Image img = Image(iconRt, icon, Color.white);
+            img.type = UnityEngine.UI.Image.Type.Simple;
+            img.preserveAspect = true;
+        }
+        else if (iconRt != null)
+            iconRt.gameObject.SetActive(false);
+
+        UISkin.StyleText(title, UISkin.OnAccent, true);
+        title.alignment = TextAlignmentOptions.Left;
+        title.textWrappingMode = TextWrappingModes.NoWrap;
+        RectTransform tr = title.rectTransform;
+        tr.anchorMin = tr.anchorMax = new Vector2(0f, 1f);
+        tr.pivot = new Vector2(0f, 0.5f);
+        tr.anchoredPosition = new Vector2(inset + 26f + iconSpace, -centerY);
+        tr.sizeDelta = new Vector2(textWidth + 20f, height - 10f);
+    }
+
+    /// <summary>Con theo tên, chưa có thì tạo.</summary>
+    private static RectTransform Child(Transform parent, string name)
+    {
+        RectTransform existing = parent.Find(name) as RectTransform;
+        return existing != null ? existing : Rect(parent, name);
     }
 
     /// <summary>Gạch "———◇ [gap] ◇———" căn giữa ngang tại y. gap = 0: một hình thoi ở giữa.</summary>
@@ -220,6 +319,10 @@ public static class UIWidgets
         if (tab == null || Skin == null)
             return;
         UISkin.SetSliced((Image)tab.targetGraphic, selected ? Skin.tabSelected : Skin.tab, Color.white);
+        // Tab đang chọn nền xanh -> chữ trắng
+        TMP_Text label = tab.GetComponentInChildren<TMP_Text>(true);
+        if (label != null)
+            label.color = selected ? UISkin.OnAccent : UISkin.Cream;
     }
 
     // ==========================================
@@ -263,13 +366,13 @@ public static class UIWidgets
         RectTransform track = Rect(rt, "Track");
         track.anchorMin = new Vector2(0f, 0.5f);
         track.anchorMax = new Vector2(1f, 0.5f);
-        track.sizeDelta = new Vector2(0f, 4f);
-        Image(track, Skin != null ? Skin.fillWhite : null, new Color32(0xF3, 0xE6, 0xBC, 0x90)).pixelsPerUnitMultiplier = 4f;
+        track.sizeDelta = new Vector2(0f, 5f);
+        Image(track, Skin != null ? Skin.fillWhite : null, new Color32(0xB9, 0xC5, 0xB2, 0xFF)).pixelsPerUnitMultiplier = 4f;   // rãnh xám xanh (mockup V2)
 
         RectTransform fillArea = Rect(rt, "Fill Area");
         fillArea.anchorMin = new Vector2(0f, 0.5f);
         fillArea.anchorMax = new Vector2(1f, 0.5f);
-        fillArea.sizeDelta = new Vector2(0f, 4f);
+        fillArea.sizeDelta = new Vector2(0f, 5f);
         RectTransform fill = Rect(fillArea, "Fill");
         fill.sizeDelta = Vector2.zero;
         Image(fill, Skin != null ? Skin.fillWhite : null, UISkin.GoldBright).pixelsPerUnitMultiplier = 4f;
@@ -288,13 +391,13 @@ public static class UIWidgets
         bubble.pivot = new Vector2(0.5f, 0f);
         bubble.anchoredPosition = new Vector2(0f, 4f);
         bubble.sizeDelta = new Vector2(44f, 20f);
-        Image(bubble, Skin != null ? Skin.fillWhite : null, new Color32(0x4A, 0x4A, 0x4A, 0xFF)).pixelsPerUnitMultiplier = 3f;
-        TextMeshProUGUI bubbleText = Text(bubble, "Value", "", 12f, UISkin.GoldBright);
+        Image(bubble, null, Color.clear);   // V2: chỉ số nằm trên núm, không có hộp nền
+        TextMeshProUGUI bubbleText = Text(bubble, "Value", "", 14f, UISkin.Cream);
         Stretch(bubbleText.rectTransform);
 
         if (!string.IsNullOrEmpty(minLabel))
         {
-            TextMeshProUGUI lo = Text(rt, "Min", minLabel, 12f, UISkin.GoldBright, TextAlignmentOptions.Left);
+            TextMeshProUGUI lo = Text(rt, "Min", minLabel, 12f, UISkin.Muted, TextAlignmentOptions.Left);
             lo.rectTransform.anchorMin = lo.rectTransform.anchorMax = new Vector2(0f, 0.5f);
             lo.rectTransform.pivot = new Vector2(0f, 1f);
             lo.rectTransform.anchoredPosition = new Vector2(0f, -14f);
@@ -302,7 +405,7 @@ public static class UIWidgets
         }
         if (!string.IsNullOrEmpty(maxLabel))
         {
-            TextMeshProUGUI hi = Text(rt, "Max", maxLabel, 12f, UISkin.GoldBright, TextAlignmentOptions.Right);
+            TextMeshProUGUI hi = Text(rt, "Max", maxLabel, 12f, UISkin.Muted, TextAlignmentOptions.Right);
             hi.rectTransform.anchorMin = hi.rectTransform.anchorMax = new Vector2(1f, 0.5f);
             hi.rectTransform.pivot = new Vector2(1f, 1f);
             hi.rectTransform.anchoredPosition = new Vector2(0f, -14f);

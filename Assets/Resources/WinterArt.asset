@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d3e91dc1d0c3da4384511325cc5babf, type: 3}
+  m_Name: WinterArt
+  m_EditorClassIdentifier: Assembly-CSharp::WinterArtSet
+  groundPatches:
+  - {fileID: 21300000, guid: cb83cef716c77b14bb7ff9fed0844f5d, type: 3}
+  - {fileID: 21300000, guid: e838907d69c05dd4f964c53a6f4916d7, type: 3}
+  - {fileID: 21300000, guid: 65c74f0c4a8bc164c8e355c574821416, type: 3}
+  - {fileID: 21300000, guid: 85cec89236caf654886a16ec42557c0d, type: 3}
+  - {fileID: 21300000, guid: 165d1781651ceff4aa556089002809fb, type: 3}
+  - {fileID: 21300000, guid: b3cb22bddfb5fbf4f89b71edf3bf2d13, type: 3}
+  - {fileID: 21300000, guid: f26cb60cd1f4e664a819867dd4eec564, type: 3}
+  - {fileID: 21300000, guid: 1c2c103ed289e7c47b79431a779cbfcd, type: 3}
+  - {fileID: 21300000, guid: 33b6d0cdb37dcae4582c9872c3b13524, type: 3}
+  smallFlake: {fileID: 21300000, guid: 588d9644885175348be4a4fed55c8218, type: 3}
+  mediumFlake: {fileID: 21300000, guid: 983ab24335ffa444fac5e46f6ca218bb, type: 3}
+  largeFlake: {fileID: 21300000, guid: 34f8cc379b8f50e49935d2225f120c08, type: 3}

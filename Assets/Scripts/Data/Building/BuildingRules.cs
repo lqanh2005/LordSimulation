@@ -46,7 +46,6 @@ public static class BuildingRules
         BuildingType.CoalStore => 3,
         BuildingType.Mine => 6,
         BuildingType.LumberCamp => 4,
-        BuildingType.Furnace => 4,
         BuildingType.Forge => 3,
         BuildingType.GuardPost => 4,
         BuildingType.Clinic => 3,

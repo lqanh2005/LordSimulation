@@ -102,13 +102,19 @@ public class PlacementManager : MonoBehaviour
 
     private void Start()
     {
-        FarmCropPopup.EnsureInstance(this);
-        BuildingInfoPopup.EnsureInstance(this);
-        ResidentInfoPopup.EnsureInstance(this);
+        // Popup prefab cần chạy từ đầu màn chơi (nghe click / sự kiện) - PopupManager nạp qua Addressables
+        PopupManager.Preload<FarmCropPopup>();
+        PopupManager.Preload<BuildingInfoPopup>();
+        PopupManager.Preload<ResidentInfoPopup>();
+        PopupManager.Preload<GameOverPopupController>();
+        PopupManager.Preload<PauseMenuController>();
+        PopupManager.Preload<EdictPopupController>();
+        PopupManager.Preload<ResearchTreePopupController>();
         NotificationFeed.EnsureInstance(this);
-        MerchantPopup.EnsureInstance();
-        TutorialHints.EnsureInstance();
+        MailPoster.EnsureInstance();
+        PopupManager.Preload<TutorialHints>();
         DayNightOverlay.EnsureInstance();   // Ánh sáng sáng–tối (1 tháng = 1 vòng ngày–đêm)
+        WinterEffects.EnsureInstance();     // Tuyết phủ đất + tuyết rơi mùa đông (art Drive "map mùa đông")
         GameHotkeys.EnsureInstance(this);   // tạo sau cùng để tìm thấy các popup ở trên
     }
 

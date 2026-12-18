@@ -19,7 +19,10 @@ public class GlobalSystemManager : MonoBehaviour
     [SerializeField] private GlobalSystemData data;
 
     public float LastHungryRate { get; private set; }
-    public float LastColdRate { get; private set; }
+    public float LastColdRate { get; private set; }        // Tỉ lệ cả thành bị lạnh (có nhà + vô gia cư) - cho thông báo
+    public float LastHousedColdRate { get; private set; }  // Tỉ lệ người có nhà bị lạnh
+    public float LastHomelessWarmRate { get; private set; } // Tỉ lệ người vô gia cư được Lửa trại / Lò sưởi sưởi
+    public int LastHeaterWarmPeople { get; private set; }   // Số người Lửa trại + Lò sưởi sưởi được tháng trước
     public float LastThirstyRate { get; private set; }
     /// <summary>Sức cấp nước tháng gần nhất (số người): suối + Giếng nước.</summary>
     public int LastWaterCapacity { get; private set; } = WaterRules.BaseWaterCapacity;
@@ -274,6 +277,39 @@ public class GlobalSystemManager : MonoBehaviour
         return fx;
     }
 
+    /// <summary>Số người vô gia cư (quy từ mẫu cư dân ra dân số thật).</summary>
+    private int GetHomelessPopulation()
+    {
+        ResidentManager residents = GamePlayController.Instance != null && GamePlayController.Instance.playerContain != null
+            ? GamePlayController.Instance.playerContain.residentManager
+            : null;
+        return residents != null ? Mathf.RoundToInt(residents.GetHomelessShare() * data.totalPopulation) : 0;
+    }
+
+    /// <summary>
+    /// Mùa đông: mỗi Lửa trại đốt gỗ, mỗi Lò sưởi đốt than. Thiếu nhiên liệu thì sưởi được phần tương ứng.
+    /// Trả về số người được sưởi.
+    /// </summary>
+    private int BurnHeaterFuel(in BuildingEffectRules.MonthlyEffects fx)
+    {
+        int warm = 0;
+        int woodNeed = fx.campfires * BuildingEffectRules.CampfireWoodPerMonth;
+        if (woodNeed > 0)
+        {
+            int used = Mathf.Min(data.stockWood, woodNeed);
+            data.stockWood -= used;
+            warm += Mathf.FloorToInt((float)used / woodNeed * fx.campfires * BuildingEffectRules.CampfireWarmPeople);
+        }
+        int coalNeed = fx.fireplaces * BuildingEffectRules.FireplaceCoalPerMonth;
+        if (coalNeed > 0)
+        {
+            int used = Mathf.Min(data.stockCoal, coalNeed);
+            data.stockCoal -= used;
+            warm += Mathf.FloorToInt((float)used / coalNeed * fx.fireplaces * BuildingEffectRules.FireplaceWarmPeople);
+        }
+        return warm;
+    }
+
     private void ProcessMacroMonthlyConsumption()
     {
         // 0. Hiệu ứng thụ động của công trình (thuế CityHall, giếng, lửa trại, trang trí)
@@ -311,10 +347,22 @@ public class GlobalSystemManager : MonoBehaviour
         LastThirstyRate = WaterRules.GetThirstyRate(data.totalPopulation, LastWaterCapacity);
         GameEvents.Post(EventID.ThirstResolved, LastThirstyRate);
 
-        int coalPerCapita = data.CurrentSeason == SeasonType.Winter ? 1 : 0;
+        bool isWinter = data.CurrentSeason == SeasonType.Winter;
+        int coalPerCapita = isWinter ? 1 : 0;
         if (data.currentWeather == WeatherEvent.Blizzard)
             coalPerCapita += blizzardExtraCoalPerCapita;
-        int needCoal = data.totalPopulation * coalPerCapita;
+
+        // Vô gia cư không được sưởi trong nhà: chỉ người có nhà tốn than sưởi
+        int homeless = isWinter ? GetHomelessPopulation() : 0;
+        int housed = Mathf.Max(0, data.totalPopulation - homeless);
+
+        // Lửa trại (gỗ) + Lò sưởi (than): đốt trước, sưởi người vô gia cư trước
+        int heaterWarm = isWinter ? BurnHeaterFuel(in fx) : 0;
+        LastHeaterWarmPeople = heaterWarm;
+        int homelessWarm = Mathf.Min(homeless, heaterWarm);
+        int heaterLeftover = heaterWarm - homelessWarm;
+
+        int needCoal = housed * coalPerCapita;
         int consumedCoal = Mathf.Min(data.stockCoal, needCoal);
         data.stockCoal -= consumedCoal;
 
@@ -328,12 +376,15 @@ public class GlobalSystemManager : MonoBehaviour
             woodWarm = Mathf.FloorToInt(woodUsed / EmergencyOrders.WoodPerCoal / coalPerCapita * EmergencyOrders.WoodHeatEfficiency);
         }
 
-        int peopleWarm = coalPerCapita > 0
-            ? Mathf.Min(data.totalPopulation, consumedCoal / coalPerCapita + woodWarm + fx.warmPeople)
-            : data.totalPopulation;
-        int peopleCold = Mathf.Max(0, data.totalPopulation - peopleWarm);
+        int housedWarm = coalPerCapita > 0
+            ? Mathf.Min(housed, consumedCoal / coalPerCapita + woodWarm + fx.warmPeople + heaterLeftover)
+            : housed;
+        int housedCold = Mathf.Max(0, housed - housedWarm);
+        int homelessCold = Mathf.Max(0, homeless - homelessWarm);
+        LastHousedColdRate = housed > 0 ? (float)housedCold / housed : 0f;
+        LastHomelessWarmRate = homeless > 0 ? (float)homelessWarm / homeless : 0f;
         LastColdRate = data.totalPopulation > 0
-            ? (float)peopleCold / data.totalPopulation
+            ? Mathf.Clamp01((float)(housedCold + homelessCold) / data.totalPopulation)
             : 0f;
         GameEvents.Post(EventID.ColderResolved, LastColdRate);
 
@@ -419,6 +470,9 @@ public class GlobalSystemManager : MonoBehaviour
             case ResourceType.Medicine:
                 data.stockMedicine = Mathf.Max(0, data.stockMedicine - amount);
                 break;
+            case ResourceType.Herb:
+                data.stockHerb = Mathf.Max(0, data.stockHerb - amount);
+                break;
             default:
                 return;
         }
@@ -474,6 +528,7 @@ public class GlobalSystemManager : MonoBehaviour
             case ResourceType.Wood: data.stockWood += amount; break;
             case ResourceType.Iron: data.stockIron += amount; break;
             case ResourceType.Medicine: data.stockMedicine += amount; break;
+            case ResourceType.Herb: data.stockHerb += amount; break;
         }
         GameEvents.Post(EventID.ResourcesChanged);
     }
@@ -513,10 +568,10 @@ public class GlobalSystemManager : MonoBehaviour
     }
 }
 
-/// <summary>Số lượng 6 loại tài nguyên trong kho (dùng cho chênh lệch theo tháng).</summary>
+/// <summary>Số lượng 7 loại tài nguyên trong kho (dùng cho chênh lệch theo tháng).</summary>
 public struct ResourceAmounts
 {
-    public int gold, food, coal, wood, iron, medicine;
+    public int gold, food, coal, wood, iron, medicine, herb;
 
     public static ResourceAmounts From(in GlobalSystemData d) => new ResourceAmounts
     {
@@ -525,7 +580,8 @@ public struct ResourceAmounts
         coal = d.stockCoal,
         wood = d.stockWood,
         iron = d.stockIron,
-        medicine = d.stockMedicine
+        medicine = d.stockMedicine,
+        herb = d.stockHerb
     };
 
     public static ResourceAmounts operator -(ResourceAmounts a, ResourceAmounts b) => new ResourceAmounts
@@ -535,6 +591,7 @@ public struct ResourceAmounts
         coal = a.coal - b.coal,
         wood = a.wood - b.wood,
         iron = a.iron - b.iron,
-        medicine = a.medicine - b.medicine
+        medicine = a.medicine - b.medicine,
+        herb = a.herb - b.herb
     };
 }

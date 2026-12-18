@@ -45,9 +45,9 @@ public class EdictRuleCardView : MonoBehaviour
     }
 
     /// <summary>
-    /// Nút ↑ / ↓ dựng lúc chạy, cùng cỡ nút Xoá, đặt ngay bên trái nút Bật/Tắt (thẻ chỉ rộng ~430px, bên phải
-    /// nút Xoá không còn chỗ); tên sắc lệnh được thu hẹp lại cho vừa. GDD: sắc lệnh xét trên → dưới,
-    /// người chơi phải đổi được thứ tự ưu tiên mà không cần xoá đi tạo lại.
+    /// Nút ↑ / ↓ dựng lúc chạy, cùng cỡ nút Xoá, đặt ngay bên trái nút Xoá (hàng dưới cùng của thẻ, theo mockup V2
+    /// dòng tiêu đề chỉ có tên + công tắc). GDD: sắc lệnh xét trên → dưới, người chơi phải đổi được thứ tự ưu tiên
+    /// mà không cần xoá đi tạo lại.
     /// </summary>
     private void CreateMoveButtons()
     {
@@ -55,29 +55,17 @@ public class EdictRuleCardView : MonoBehaviour
             return;
 
         RectTransform del = (RectTransform)btnDelete.transform;
-        RectTransform anchor = btnToggle != null ? (RectTransform)btnToggle.transform : del;
         float w = del.sizeDelta.x;
-        float downX = anchor.anchoredPosition.x - anchor.sizeDelta.x * anchor.pivot.x - 8f - w;   // mép trái nút Bật/Tắt
+        float downX = del.anchoredPosition.x - del.sizeDelta.x * del.pivot.x - MoveButtonGap - w;   // mép trái nút Xoá
         float upX = downX - MoveButtonGap - w;
-        btnUp = CreateMoveButton("Btn_Up", "↑", del, anchor, upX, -1);
-        btnDown = CreateMoveButton("Btn_Down", "↓", del, anchor, downX, 1);
+        btnUp = CreateMoveButton("Btn_Up", "↑", del, del, upX, -1);
+        btnDown = CreateMoveButton("Btn_Down", "↓", del, del, downX, 1);
 
-        if (txtTitle != null)
+        if (txtTitle != null && !txtTitle.enableAutoSizing)
         {
-            RectTransform title = txtTitle.rectTransform;
-            float titleLeft = title.anchoredPosition.x - title.sizeDelta.x * title.pivot.x;
-            float maxWidth = upX - 8f - titleLeft;
-            if (title.sizeDelta.x > maxWidth && maxWidth > 0f)
-            {
-                title.sizeDelta = new Vector2(maxWidth, title.sizeDelta.y);
-                title.anchoredPosition = new Vector2(titleLeft + maxWidth * title.pivot.x, title.anchoredPosition.y);
-            }
-            if (!txtTitle.enableAutoSizing)
-            {
-                txtTitle.fontSizeMax = txtTitle.fontSize;
-                txtTitle.fontSizeMin = Mathf.Max(10f, txtTitle.fontSize * 0.75f);
-                txtTitle.enableAutoSizing = true;
-            }
+            txtTitle.fontSizeMax = txtTitle.fontSize;
+            txtTitle.fontSizeMin = Mathf.Max(10f, txtTitle.fontSize * 0.75f);
+            txtTitle.enableAutoSizing = true;
         }
     }
 
@@ -140,7 +128,9 @@ public class EdictRuleCardView : MonoBehaviour
         if (skinned)
         {
             // Sprite On/Off của mockup đã có sẵn núm -> ẩn núm rời
-            UISkin.SetIcon(imgToggleTrack, isActive ? skin.toggleOn : skin.toggleOff);
+            // Công tắc tắt là viên trắng -> tô xám nhạt để thấy được trên nền thẻ
+            UISkin.SetIcon(imgToggleTrack, isActive ? skin.toggleOn : skin.toggleOff,
+                isActive ? Color.white : (Color)new Color32(0xD2, 0xD8, 0xCB, 0xFF));
             if (toggleKnob != null)
                 toggleKnob.gameObject.SetActive(false);
         }
@@ -155,6 +145,11 @@ public class EdictRuleCardView : MonoBehaviour
             toggleKnob.pivot = anchor;
             toggleKnob.anchoredPosition = new Vector2(isActive ? -knobPadding : knobPadding, 0f);
         }
+
+        // Vạch màu bên trái thẻ (mockup V2): xanh = đang bật, xám = tắt
+        Transform stripe = transform.Find("Stripe");
+        if (stripe != null && stripe.TryGetComponent(out Image stripeImage))
+            stripeImage.color = isActive ? UISkin.GoldBright : new Color32(0xB4, 0xBC, 0xAC, 0xFF);
 
         Color textColor = isActive ? activeTextColor : inactiveTextColor;
         if (txtTitle != null) txtTitle.color = textColor;

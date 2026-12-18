@@ -28,8 +28,9 @@ public class ImmigrationManager : MonoBehaviour
         _cityStatHook = GetCityStat;
         EdictRules.CityStatProvider = _cityStatHook;
         if (popupUi == null)
-            popupUi = GetComponent<ImmigrationPopupUI>() ?? gameObject.AddComponent<ImmigrationPopupUI>();
-        popupUi.Bind(this);
+            popupUi = PopupManager.Get<ImmigrationPopupUI>();   // prefab Popups/ImmigrationPopupUI
+        if (popupUi != null)
+            popupUi.Bind(this);
         EnsureGate();
         gate.Bind(this);
         // GDD v0.3 mục 4.1: người di cư đến theo đợt (Xuân tháng 2, Hạ tháng 5, Thu tháng 8), không có sẵn từ đầu
@@ -388,6 +389,8 @@ public class ImmigrationManager : MonoBehaviour
             added += EnqueueApplicants(StabilityRules.RollWaveSize(StabilityRules.RefugeeWave, year, reputation, true), tax, true);
 
         if (added > 0)
+            MailPoster.PostWave(added, disaster);   // thư "Những vị khách mới" của Đội gác cổng
+        if (added > 0)
             NotificationFeed.Show(disaster
                     ? $"Đợt tị nạn tới Cổng: {added} người đang chờ ngoài tường"
                     : $"Đợt di cư tới Cổng: {added} người đang chờ ngoài tường",
@@ -528,7 +531,7 @@ public class ImmigrationManager : MonoBehaviour
             case RuleAction.Admit when EmergencyOrders.GateClosed:
             case RuleAction.Quarantine when EmergencyOrders.GateClosed:
                 if (ruleOrder == 0)
-                    ConfirmDialog.Alert("Cổng đang đóng (Lệnh khẩn cấp): hàng ngoài tường không được vào.\nChỉ có thể Từ chối.");
+                    ConfirmDialog.Alert("Cổng đang đóng", "Lệnh khẩn cấp: hàng ngoài tường không được vào.\nChỉ có thể Từ chối.");
                 return false;
 
             case RuleAction.Admit:
@@ -565,7 +568,7 @@ public class ImmigrationManager : MonoBehaviour
                 if (GetFreeQuarantineSlots() < family.count)
                 {
                     if (ruleOrder == 0)
-                        ConfirmDialog.Alert($"Trạm cách ly không đủ chỗ cho cả nhà ({family.count} người).\nHãy xây thêm Trạm cách ly, hoặc chọn Cho vào / Từ chối.");
+                        ConfirmDialog.Alert("Trạm cách ly không đủ chỗ", $"Cả nhà có {family.count} người.\nHãy xây thêm Trạm cách ly, hoặc chọn Cho vào / Từ chối.");
                     return false;
                 }
 
@@ -756,6 +759,15 @@ public class ImmigrationManager : MonoBehaviour
     }
 
     /// <summary>Vẽ lại người đang xét trên popup Cổng (khi hàng chờ đổi lúc popup đang mở).</summary>
+    /// <summary>Chuyển sang xét gia đình chứa người ở vị trí index trong hàng chờ (danh sách hàng chờ ở Cổng).</summary>
+    public void InspectAt(int index)
+    {
+        if (waitingCount <= 0)
+            return;
+        InspectIndex = FamilyStart(Mathf.Clamp(index, 0, waitingCount - 1));
+        ShowCurrent();
+    }
+
     public void RefreshCurrent()
     {
         if (waitingCount <= 0)

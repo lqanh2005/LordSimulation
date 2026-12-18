@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using TMPro;
 using UnityEngine.UI;
 
 public class BuildMenuController : MonoBehaviour
@@ -27,6 +28,9 @@ public class BuildMenuController : MonoBehaviour
     [SerializeField] private RectTransform optionsPanel;
     [SerializeField] private RectTransform optionsContent;
     [SerializeField] private BuildOptionView optionTemplate;
+    [SerializeField] private TMP_Text txtTitle;             // Tiêu đề bảng = tên nhóm đang mở (HUD V2)
+    [SerializeField] private Button closeButton;
+    [SerializeField] private ScrollRect optionsScroll;      // Cuộn ngang khi nhóm có nhiều công trình
 
     private readonly List<BuildOptionView> activeOptions = new List<BuildOptionView>();
     private readonly Stack<BuildOptionView> pooledOptions = new Stack<BuildOptionView>();
@@ -50,6 +54,9 @@ public class BuildMenuController : MonoBehaviour
                     categories[i].button.onClick.AddListener(() => ToggleCategory(index));
             }
         }
+
+        if (closeButton != null)
+            closeButton.onClick.AddListener(Close);
 
         if (demolishButton != null)
         {
@@ -119,6 +126,31 @@ public class BuildMenuController : MonoBehaviour
     }
     public int CategoryCount => categories != null ? categories.Length : 0;
 
+    /// <summary>Tên nhóm như trên thanh xây dựng (chữ dưới nút, vd. "Dân cư"); không có thì dùng tên nội bộ.</summary>
+    public string GetCategoryLabel(int index)
+    {
+        if (categories == null || (uint)index >= (uint)categories.Length)
+            return "";
+        Category c = categories[index];
+        TMP_Text label = c.button != null ? c.button.GetComponentInChildren<TMP_Text>(true) : null;
+        return label != null && !string.IsNullOrEmpty(label.text) ? label.text : c.name;
+    }
+
+    /// <summary>Nhóm xây dựng chứa loại công trình này (cho popup công trình: "Loại: Hạ tầng"). Không có -> "".</summary>
+    public static string GetCategoryLabel(BuildingType type)
+    {
+        BuildMenuController menu = FindFirstObjectByType<BuildMenuController>(FindObjectsInactive.Include);
+        if (menu == null || menu.categories == null)
+            return "";
+        for (int i = 0; i < menu.categories.Length; i++)
+        {
+            BuildingType[] types = menu.categories[i].types;
+            if (types != null && System.Array.IndexOf(types, type) >= 0)
+                return menu.GetCategoryLabel(i);
+        }
+        return "";
+    }
+
     public void ToggleCategory(int index)
     {
         if (openCategory == index)
@@ -155,6 +187,10 @@ public class BuildMenuController : MonoBehaviour
         }
 
         optionsPanel.gameObject.SetActive(activeOptions.Count > 0);
+        if (txtTitle != null)
+            txtTitle.text = GetCategoryLabel(index);
+        if (optionsScroll != null)
+            optionsScroll.horizontalNormalizedPosition = 0f;
         RefreshAffordability();
     }
 

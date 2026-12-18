@@ -18,7 +18,6 @@ public static class ResidentAssignmentRules
         BuildingType.Mine => true,
         BuildingType.CoalStore => true,
         BuildingType.Clinic => true,
-        BuildingType.Furnace => true,
         BuildingType.Forge => true,
         BuildingType.School => true,
         BuildingType.GuardPost => true,
@@ -31,7 +30,7 @@ public static class ResidentAssignmentRules
         ProfessionType.Farmer => BuildingType.Farm,
         ProfessionType.Miner => BuildingType.Mine,
         ProfessionType.Doctor => BuildingType.Clinic,
-        ProfessionType.Craftsman => BuildingType.Furnace,
+        ProfessionType.Craftsman => BuildingType.Forge,   // Xưởng lò cũ giờ là Lò sưởi, không cần thợ
         ProfessionType.Student => BuildingType.School,
         ProfessionType.Teacher => BuildingType.School,
         ProfessionType.Guard => BuildingType.GuardPost,
@@ -44,7 +43,6 @@ public static class ResidentAssignmentRules
     {
         ProfessionType.Farmer => BuildingType.HerbFarm,
         ProfessionType.Miner => BuildingType.CoalStore,
-        ProfessionType.Craftsman => BuildingType.Forge,
         _ => BuildingType.None
     };
 
@@ -63,7 +61,6 @@ public static class ResidentAssignmentRules
         BuildingType.Mine => ProfessionType.Miner,
         BuildingType.CoalStore => ProfessionType.Miner,
         BuildingType.Clinic => ProfessionType.Doctor,
-        BuildingType.Furnace => ProfessionType.Craftsman,
         BuildingType.Forge => ProfessionType.Craftsman,
         BuildingType.GuardPost => ProfessionType.Guard,
         BuildingType.LumberCamp => ProfessionType.Lumberjack,

@@ -7,7 +7,7 @@ using UnityEngine.UI;
 /// Popup cây nghiên cứu. Node và đường nối được sinh lúc chạy từ ResearchCatalog
 /// (dựa trên template do GameplayHUDBuilder tạo), nên thêm công nghệ chỉ cần sửa catalog.
 /// </summary>
-public class ResearchTreePopupController : MonoBehaviour
+public class ResearchTreePopupController : BasePopup
 {
     [Header("Tham Chiếu")]
     [SerializeField] private Button btnClose;
@@ -27,6 +27,14 @@ public class ResearchTreePopupController : MonoBehaviour
     [SerializeField] private Button branchButtonTemplate;
     [SerializeField] private float branchButtonHeight = 65f;
     [SerializeField] private float branchButtonSpacing = 10f;
+    [Tooltip("Mockup_Research: nhánh là tab ngang ở trên (rộng branchButtonWidth), không phải danh sách dọc")]
+    [SerializeField] private bool horizontalTabs;
+    [SerializeField] private float branchButtonWidth = 236f;
+    [SerializeField] private Sprite tabSprite;
+    [SerializeField] private Sprite tabSelectedSprite;
+    [Tooltip("Tiêu đề cột theo bậc (Cơ bản / Nâng cấp / ...), để trống = không có")]
+    [SerializeField] private TMP_Text columnHeaderTemplate;
+    [SerializeField] private string[] tierNames = { "Cơ bản", "Nâng cấp", "Chuyên sâu", "Cao cấp" };
 
     [Header("Chi Tiết")]
     [SerializeField] private Image imgDetailIcon;
@@ -35,6 +43,7 @@ public class ResearchTreePopupController : MonoBehaviour
     [SerializeField] private TMP_Text txtDetailDesc;
     [SerializeField] private TMP_Text txtDetailEffects;
     [SerializeField] private TMP_Text txtDetailStatus;
+    [SerializeField] private TMP_Text txtDetailCost;   // cột "Chi phí" (để trống = ghép vào dòng nhánh)
     [SerializeField] private Button btnResearch;
     [SerializeField] private TMP_Text txtResearchButton;
 
@@ -87,8 +96,9 @@ public class ResearchTreePopupController : MonoBehaviour
     private readonly Dictionary<ResearchBranch, float> branchMinRow = new Dictionary<ResearchBranch, float>();
     private bool FilterMode => branchList != null && branchButtonTemplate != null;
 
-    private void Awake()
+    protected override void Awake()
     {
+        base.Awake();
         if (btnClose != null) btnClose.onClick.AddListener(Hide);
         if (btnResearch != null) btnResearch.onClick.AddListener(OnResearchClicked);
         if (nodeTemplate != null) nodeTemplate.gameObject.SetActive(false);
@@ -96,6 +106,7 @@ public class ResearchTreePopupController : MonoBehaviour
         if (branchLabelTemplate != null) branchLabelTemplate.gameObject.SetActive(false);
         if (branchBandTemplate != null) branchBandTemplate.gameObject.SetActive(false);
         if (branchButtonTemplate != null) branchButtonTemplate.gameObject.SetActive(false);
+        if (columnHeaderTemplate != null) columnHeaderTemplate.gameObject.SetActive(false);
     }
 
     private void OnEnable()
@@ -109,10 +120,9 @@ public class ResearchTreePopupController : MonoBehaviour
         GameEvents.Unlisten(EventID.ResearchChanged, OnResearchChanged);
     }
 
-    public void Show()
+    public override void Show()
     {
-        UIPopupAnim.Show(gameObject);
-        transform.SetAsLastSibling();
+        base.Show();
         ResolveManager();
         BuildTree();
 
@@ -130,18 +140,7 @@ public class ResearchTreePopupController : MonoBehaviour
         RefreshAll();
     }
 
-    public void Hide()
-    {
-        UIPopupAnim.Hide(gameObject);
-    }
 
-    public void Toggle()
-    {
-        if (UIPopupAnim.IsVisible(gameObject))
-            Hide();
-        else
-            Show();
-    }
 
     private void ResolveManager()
     {
@@ -186,6 +185,7 @@ public class ResearchTreePopupController : MonoBehaviour
 
         if (!FilterMode)
             BuildBranchBands(treeContent.sizeDelta.x);
+        BuildColumnHeaders();
 
         // Đường nối vẽ trước để nằm dưới node
         for (int i = 0; i < ResearchCatalog.All.Length; i++)
@@ -229,15 +229,30 @@ public class ResearchTreePopupController : MonoBehaviour
             button.gameObject.SetActive(true);
 
             RectTransform rt = (RectTransform)button.transform;
-            rt.anchorMin = new Vector2(0f, 1f);
-            rt.anchorMax = new Vector2(1f, 1f);
-            rt.pivot = new Vector2(0.5f, 1f);
-            rt.anchoredPosition = new Vector2(0f, -b * (branchButtonHeight + branchButtonSpacing));
-            rt.sizeDelta = new Vector2(0f, branchButtonHeight);
+            if (horizontalTabs)
+            {
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
+                rt.anchoredPosition = new Vector2(b * (branchButtonWidth + branchButtonSpacing), 0f);
+                rt.sizeDelta = new Vector2(branchButtonWidth, branchButtonHeight);
+            }
+            else
+            {
+                rt.anchorMin = new Vector2(0f, 1f);
+                rt.anchorMax = new Vector2(1f, 1f);
+                rt.pivot = new Vector2(0.5f, 1f);
+                rt.anchoredPosition = new Vector2(0f, -b * (branchButtonHeight + branchButtonSpacing));
+                rt.sizeDelta = new Vector2(0f, branchButtonHeight);
+            }
 
             TMP_Text label = button.GetComponentInChildren<TMP_Text>(true);
             if (label != null)
                 label.text = ResearchCatalog.GetBranchName(branch);
+            Transform tabIcon = button.transform.Find("Icon");
+            if (tabIcon != null && tabIcon.TryGetComponent(out Image tabIconImage))
+            {
+                tabIconImage.sprite = GetBranchIcon(branch);
+                tabIconImage.enabled = tabIconImage.sprite != null;
+            }
 
             button.onClick.AddListener(() =>
             {
@@ -277,10 +292,16 @@ public class ResearchTreePopupController : MonoBehaviour
         for (int i = 0; i < branchButtons.Count; i++)
         {
             bool on = branchButtons[i].branch == branch;
-            if (skin != null && branchButtons[i].button.targetGraphic is Image image)
-                UISkin.SetSliced(image, on ? skin.boxGoldBright : skin.boxGold, Color.white);
+            if (branchButtons[i].button.targetGraphic is Image image)
+            {
+                // Mockup_Research: tab đang chọn nền vàng, chữ nâu; tab khác nền kem
+                if (tabSprite != null && tabSelectedSprite != null)
+                    UISkin.SetSliced(image, on ? tabSelectedSprite : tabSprite, Color.white);
+                else if (skin != null)
+                    UISkin.SetSliced(image, on ? skin.boxGoldBright : skin.boxGold, Color.white);
+            }
             if (branchButtons[i].label != null)
-                branchButtons[i].label.color = on ? UISkin.GoldBright : UISkin.Cream;
+                branchButtons[i].label.color = tabSelectedSprite != null ? UISkin.Cream : on ? UISkin.GoldBright : UISkin.Cream;
         }
 
         // Node đang chọn không thuộc nhánh mới -> chọn node đầu của nhánh
@@ -293,6 +314,24 @@ public class ResearchTreePopupController : MonoBehaviour
                 selected = ResearchCatalog.All[i].id;
                 break;
             }
+        }
+    }
+
+    /// <summary>Tiêu đề cột theo bậc ("Cơ bản" / "Nâng cấp" / ...) ở đầu mỗi cột, trên các node.</summary>
+    private void BuildColumnHeaders()
+    {
+        if (columnHeaderTemplate == null)
+            return;
+        for (int tier = 0; tier <= ResearchCatalog.MaxTier; tier++)
+        {
+            TMP_Text header = Instantiate(columnHeaderTemplate, treeContent);
+            header.name = "Column_" + tier;
+            header.gameObject.SetActive(true);
+            header.text = tierNames != null && tier < tierNames.Length ? tierNames[tier] : $"Bậc {tier + 1}";
+            RectTransform rt = header.rectTransform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = new Vector2(padding.x + tier * columnSpacing, -6f);
+            rt.sizeDelta = new Vector2(nodeSize.x, Mathf.Max(30f, padding.y - 16f));
         }
     }
 
@@ -397,7 +436,7 @@ public class ResearchTreePopupController : MonoBehaviour
 
     private void OnResearchChanged(object param)
     {
-        if (gameObject.activeInHierarchy)
+        if (IsOpen)
             RefreshAll();
     }
 
@@ -480,9 +519,10 @@ public class ResearchTreePopupController : MonoBehaviour
 
             string info = state switch
             {
-                ResearchNodeState.Completed => "Đã hoàn thành",
-                ResearchNodeState.Researching => $"{research.CurrentProgress:0}/{node.cost} điểm",
-                _ => $"{node.cost} điểm"
+                ResearchNodeState.Completed => "Đã nghiên cứu",
+                ResearchNodeState.Researching => $"Đang nghiên cứu {research.CurrentProgress:0}/{node.cost}",
+                ResearchNodeState.Available => FilterMode && txtDetailCost != null ? "Có thể nghiên cứu" : $"{node.cost} điểm",
+                _ => "Chưa mở khóa"
             };
 
             float progress = state == ResearchNodeState.Researching ? research.CurrentProgress / node.cost : 0f;
@@ -521,7 +561,15 @@ public class ResearchTreePopupController : MonoBehaviour
             imgDetailIcon.sprite = icon;
             imgDetailIcon.enabled = icon != null;
         }
-        SetText(txtDetailBranch, $"{ResearchCatalog.GetBranchName(node.branch)}  ·  {node.cost} điểm  ·  {ResearchCatalog.GetGoldCost(node)} vàng");
+        if (txtDetailCost != null)
+        {
+            // Mockup: dòng nhỏ "NHÁNH / BẬC" trên tên, chi phí ở cột riêng
+            string tier = tierNames != null && node.tier < tierNames.Length ? tierNames[node.tier] : $"Bậc {node.tier + 1}";
+            SetText(txtDetailBranch, $"{ResearchCatalog.GetBranchName(node.branch)} / {tier}".ToUpperInvariant());
+            SetText(txtDetailCost, $"<b>{node.cost}</b> điểm   ·   <b>{ResearchCatalog.GetGoldCost(node)}</b> vàng\n<size=80%><color=#6B5E52>Dự kiến {FormatEta(node)}</color></size>");
+        }
+        else
+            SetText(txtDetailBranch, $"{ResearchCatalog.GetBranchName(node.branch)}  ·  {node.cost} điểm  ·  {ResearchCatalog.GetGoldCost(node)} vàng");
         SetText(txtDetailDesc, node.description);
         SetText(txtDetailEffects, "Hiệu quả:\n" + ResearchCatalog.DescribeEffects(node));
 
@@ -541,9 +589,10 @@ public class ResearchTreePopupController : MonoBehaviour
                 interactable = true;
                 break;
             case ResearchNodeState.Available:
+                string eta = txtDetailCost != null ? string.Empty : $" Dự kiến {FormatEta(node)}.";   // cột Chi phí đã ghi dự kiến
                 status = research != null && research.CurrentResearch != ResearchID.None
-                    ? $"Chuyển sang sẽ mất tiến độ và vàng đã trả. Dự kiến {FormatEta(node)}."
-                    : $"Dự kiến {FormatEta(node)}.";
+                    ? "Chuyển sang sẽ mất tiến độ và vàng đã trả." + eta
+                    : eta.Trim();
                 buttonLabel = "Nghiên cứu";
                 interactable = research != null;
                 if (research != null && !research.CanAfford(node.id))

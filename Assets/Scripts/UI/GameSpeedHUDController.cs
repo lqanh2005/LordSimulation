@@ -76,6 +76,7 @@ public class GameSpeedHUDController : MonoBehaviour
         {
             image.sprite = active ? skin.squareButtonActive : skin.squareButton;
             image.color = Color.white;
+            UISkin.SetLabelOnAccent(button, active);
             return;
         }
 
