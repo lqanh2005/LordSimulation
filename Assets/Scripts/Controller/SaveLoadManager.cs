@@ -183,6 +183,13 @@ public class SaveLoadManager : MonoBehaviour
 
     public void SaveGame()
     {
+        // Tutorial ván mới: tháng đóng băng, dân chưa đủ -> không cho lưu (kể cả tự lưu khi về menu)
+        if (TutorialState.Active)
+        {
+            NotificationFeed.Show("Hoàn thành hướng dẫn trước khi lưu", NoticeLevel.Warning, "tutorial-save");
+            return;
+        }
+
         if (_isSaving)
         {
             Debug.LogWarning("[SaveLoadManager] Đang lưu, bỏ qua yêu cầu trùng lặp.");

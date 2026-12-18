@@ -67,6 +67,8 @@ public class GlobalSystemManager : MonoBehaviour
     private void Update()
     {
         if (data.currentGameSpeed == GameSpeed.Pause) return;
+        // Tutorial ván mới: tháng đứng yên (dân vẫn đi bộ vì SpeedMultiplier không đổi)
+        if (TutorialState.FreezeMonth) return;
 
         // Cập nhật tiến độ trôi qua của tháng hiện tại (0.0 -> 1.0)
         data.timeTickProgress += (Time.deltaTime * SpeedMultiplier) / realSecondsPerMonth;

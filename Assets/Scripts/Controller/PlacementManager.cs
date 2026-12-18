@@ -687,6 +687,10 @@ public class PlacementManager : MonoBehaviour
         missingWood = 0;
         missingGold = 0;
 
+        // Tutorial: xây miễn phí
+        if (config != null && TutorialState.FreeBuild)
+            return true;
+
         if (config == null || globalSystemManager == null)
         {
             return config != null;
@@ -726,6 +730,9 @@ public class PlacementManager : MonoBehaviour
         }
 
         BuildingData newData = BuildingRules.CreatePlaced(config, GetNextBuildingId(), origin);
+        // Tutorial: tháng đứng yên nên công trình phải xong ngay
+        if (TutorialState.FreeBuild && newData.buildingState != BuildingState.Active)
+            BuildingRules.Complete(ref newData);
 
         if (buildingManager != null && buildingManager.AddBuilding(newData) == -1)
         {
@@ -750,7 +757,7 @@ public class PlacementManager : MonoBehaviour
 
     private void SpendResources(BuildingConfig config)
     {
-        if (globalSystemManager == null || (config.costWood == 0 && config.costGold == 0))
+        if (globalSystemManager == null || TutorialState.FreeBuild || (config.costWood == 0 && config.costGold == 0))
         {
             return;
         }

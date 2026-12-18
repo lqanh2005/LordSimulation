@@ -49,7 +49,8 @@ public class BuildOptionView : MonoBehaviour
 
         if (txtCost != null)
         {
-            txtCost.text = costLabel;
+            // Tutorial: xây miễn phí
+            txtCost.text = TutorialState.FreeBuild ? "Miễn phí" : costLabel;
             txtCost.color = affordable ? affordableCostColor : missingCostColor;
         }
     }

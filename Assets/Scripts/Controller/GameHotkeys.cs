@@ -87,14 +87,14 @@ public class GameHotkeys : MonoBehaviour
 
         // GDD v0.3 mục 13.2: ở màn Gate, Space và Tab không có tác dụng (thời gian luôn chạy chậm 1/4)
         bool atGate = GlobalSystemManager.GateViewOpen;
-        if (!atGate && kb.spaceKey.wasPressedThisFrame)
+        if (!atGate && !TutorialState.Active && kb.spaceKey.wasPressedThisFrame)
         {
             // Bỏ chọn nút UI để Space không "bấm lại" nút vừa click
             if (EventSystem.current != null)
                 EventSystem.current.SetSelectedGameObject(null);
             TogglePause();
         }
-        if (!atGate && kb.tabKey.wasPressedThisFrame) CycleSpeed();
+        if (!atGate && !TutorialState.Active && kb.tabKey.wasPressedThisFrame) CycleSpeed();
         if (kb.f5Key.wasPressedThisFrame) QuickSave();
         if (kb.deleteKey.wasPressedThisFrame && _placement != null) _placement.ToggleDemolish();
         if (kb.gKey.wasPressedThisFrame) ToggleGate();

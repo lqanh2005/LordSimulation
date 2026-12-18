@@ -39,7 +39,7 @@ public class GameSpeedHUDController : MonoBehaviour
 
     public void TogglePause()
     {
-        if (!TryResolve()) return;
+        if (TutorialState.Active || !TryResolve()) return;   // Tutorial: tháng đứng yên, Dừng làm đứng dân đi bộ
 
         GameSpeed current = globalSystemManager.GetGlobalDataRef().currentGameSpeed;
         SetSpeed(current == GameSpeed.Pause ? lastRunningSpeed : GameSpeed.Pause);
@@ -47,7 +47,7 @@ public class GameSpeedHUDController : MonoBehaviour
 
     public void SetSpeed(GameSpeed speed)
     {
-        if (!TryResolve()) return;
+        if (TutorialState.Active || !TryResolve()) return;
 
         if (speed != GameSpeed.Pause)
             lastRunningSpeed = speed;
