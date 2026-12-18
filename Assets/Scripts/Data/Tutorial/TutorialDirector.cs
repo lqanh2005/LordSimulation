@@ -11,6 +11,7 @@ public class TutorialDirector : MonoBehaviour
 {
     private const float CheckInterval = 0.25f;
     private const float ArrivalTimeout = 8f;
+    private const float ArrivalMinTime = 4f;   // dân được xếp nhà ngay nhưng còn đang đi bộ từ Cổng vào
     private const int FamilySize = 3;
 
     public TutorialStepID Current { get; private set; } = TutorialStepID.Intro;
@@ -153,8 +154,11 @@ public class TutorialDirector : MonoBehaviour
                 SpawnResidents(true);
                 return TutorialStepID.Arrival;
             case TutorialStepID.Arrival:
-                return Time.unscaledTime - _stepStartTime >= ArrivalTimeout || StartersHoused()
+            {
+                float shown = Time.unscaledTime - _stepStartTime;
+                return shown >= ArrivalTimeout || (shown >= ArrivalMinTime && StartersHoused())
                     ? TutorialStepID.Campfire : Current;
+            }
             case TutorialStepID.Campfire:
                 return Count(BuildingType.Campfire) >= 1 ? TutorialStepID.Farm : Current;
             case TutorialStepID.Farm:

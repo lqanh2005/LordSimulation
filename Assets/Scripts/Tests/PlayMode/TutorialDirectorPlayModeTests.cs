@@ -103,6 +103,18 @@ public class PM_TutorialDirectorTests : GameSessionFixture
     }
 
     [UnityTest]
+    public IEnumerator TD03b_DanToi_HienItNhat4Giay()
+    {
+        yield return WaitStep(TutorialStepID.Intro);
+        Director.Next();
+        BuildRoadAndTents(2);
+        yield return WaitStep(TutorialStepID.Arrival);
+        yield return new WaitForSecondsRealtime(3f);
+        Assert.AreEqual(TutorialStepID.Arrival, Director.Current, "Cho người chơi thấy dân đi từ Cổng vào");
+        yield return WaitPastStep(TutorialStepID.Arrival, 7f);
+    }
+
+    [UnityTest]
     public IEnumerator TD04_PhaLeu_KhongQuayLai()
     {
         yield return WaitStep(TutorialStepID.Intro);

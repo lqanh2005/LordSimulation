@@ -172,13 +172,13 @@ public class TutorialOverlay : BasePopup
             Rect h = hole.Value;
             float above = area.yMax - h.yMax, belowSpace = h.yMin - area.yMin;
             float left = h.xMin - area.xMin, right = area.xMax - h.xMax;
-            float best = Mathf.Max(Mathf.Max(above, belowSpace), Mathf.Max(left, right));
             float arrowRoom = arrow != null ? arrow.rect.height + ArrowGap : 0f;
-            if (best == belowSpace)
+            // Ưu tiên dưới / trên đích (không che các thẻ cùng hàng), chỉ sang ngang khi không đủ chỗ
+            if (belowSpace >= size.y + BubbleGap + 16f)
                 center = new Vector2(h.center.x, h.yMin - BubbleGap - size.y * 0.5f);
-            else if (best == above)
+            else if (above >= size.y + BubbleGap + arrowRoom + 16f)
                 center = new Vector2(h.center.x, h.yMax + BubbleGap + arrowRoom + size.y * 0.5f);
-            else if (best == right)
+            else if (right >= left)
                 center = new Vector2(h.xMax + BubbleGap + size.x * 0.5f, h.center.y);
             else
                 center = new Vector2(h.xMin - BubbleGap - size.x * 0.5f, h.center.y);
