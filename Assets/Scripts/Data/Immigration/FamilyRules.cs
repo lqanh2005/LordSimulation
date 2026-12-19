@@ -175,6 +175,23 @@ public static class FamilyRules
         return false;
     }
 
+    /// <summary>
+    /// Tư thế chân dung ở Cổng theo ghi chú người chơi đang thấy (không lộ bệnh ẩn):
+    /// phát ban / sốt -> ốm, ho -> ho, suy kiệt -> co ro vì lạnh, nghèo kiệt -> tay nải vô gia cư.
+    /// </summary>
+    public static ResidentPose PortraitPose(NoteFlags visible)
+    {
+        if ((visible & (NoteFlags.Rash | NoteFlags.Fever)) != 0)
+            return ResidentPose.Sick;
+        if ((visible & NoteFlags.Cough) != 0)
+            return ResidentPose.Flu;
+        if ((visible & NoteFlags.Exhausted) != 0)
+            return ResidentPose.Cold;
+        if ((visible & NoteFlags.Destitute) != 0)
+            return ResidentPose.Homeless;
+        return ResidentPose.Normal;
+    }
+
     public static NoteFlags GetFamilyNotes(in ApplicantFamily f)
     {
         NoteFlags all = NoteFlags.None;

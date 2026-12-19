@@ -12,6 +12,8 @@ public static class TutorialTargets
     public static readonly string[] GateHeader = { "Txt_Name", "Band" };
     public static readonly string[] GateInfoRows = { "InfoRow_0", "InfoRow_1", "InfoRow_2", "InfoRow_3", "InfoRow_4", "InfoRow_5", "InfoRow_6" };
     public static readonly string[] GateMembers = { "Txt_Members", "MemberRow_0", "MemberRow_1", "MemberRow_2", "MemberRow_3", "MemberRow_4" };
+    public const string GateMemberDetailPanel = "MemberDetail";   // tìm "Card" bên trong (tên "Card" không duy nhất)
+    public static readonly string[] GateMemberDetailCard = { "Card" };
     public static readonly string[] GateEntryTax = { "Btn_EntryTax" };
     public static readonly string[] GateVerdict = { "Btn_Accept", "Btn_Deny", "Btn_Quarantine" };
 

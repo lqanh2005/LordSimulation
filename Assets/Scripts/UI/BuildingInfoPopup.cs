@@ -5,8 +5,8 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// Click trái vào công trình (trừ Nông trại — đã có FarmCropPopup) -> popup hiện trạng thái,
-/// số cư dân / công nhân, và nút phá dỡ (bấm 2 lần để xác nhận). Popup cố định ở góc trái, dưới cột thông báo.
+/// Click trái vào công trình -> popup hiện trạng thái, số cư dân / công nhân, chọn cây (Nông trại / vườn thuốc)
+/// và nút phá dỡ (bấm 2 lần để xác nhận). Popup cố định ở góc trái, dưới cột thông báo.
 /// Bố cục theo Mockup_BuildingInfo (rộng 400): tên công trình trên dải tiêu đề, ảnh + vai trò + nhóm,
 /// mục "Thông tin chung" (Loại, Trạng thái), "Hoạt động hiện tại" (Kết nối, Sản lượng, Cư dân, Công nhân), "Ghi chú".
 /// Prefab: Popups/BuildingInfoPopup.prefab (sinh sẵn đầu màn chơi để nghe click vào công trình).
@@ -24,7 +24,10 @@ public class BuildingInfoPopup : BasePopup
     [SerializeField] private TextMeshProUGUI txtBody;
     [SerializeField] private Image imgPreview;
     [SerializeField] private RectTransform previewBox;
-    [SerializeField] private InfoRow rowType, rowStatus, rowRoad, rowOutput, rowResidents, rowWorkers;
+    [SerializeField] private InfoRow rowType, rowStatus, rowRoad, rowOutput, rowResidents, rowWorkers, rowCrop;
+    [SerializeField] private GameObject cropButtons;
+    [SerializeField] private Image btnRice;
+    [SerializeField] private Image btnDrug;
     [SerializeField] private Image btnToggle;
     [SerializeField] private Image btnDemolish;
     [SerializeField] private TextMeshProUGUI txtToggle;
@@ -50,6 +53,8 @@ public class BuildingInfoPopup : BasePopup
         if (btnClose != null) btnClose.onClick.AddListener(Hide);
         btnToggle.GetComponent<Button>().onClick.AddListener(OnToggleClicked);
         btnDemolish.GetComponent<Button>().onClick.AddListener(OnDemolishClicked);
+        if (btnRice != null) btnRice.GetComponent<Button>().onClick.AddListener(() => Plant(CropType.Rice));
+        if (btnDrug != null) btnDrug.GetComponent<Button>().onClick.AddListener(() => Plant(CropType.Drug));
     }
 
     public static string GetBuildingName(PlacementManager placement, BuildingType type)
@@ -129,10 +134,6 @@ public class BuildingInfoPopup : BasePopup
         if (!TryGetBuilding(id, out int index))
             return;
 
-        // Nông trại / vườn thuốc đã có popup chọn cây riêng
-        if (FarmCropRules.HasCropSlot(_placement.buildingManager.GetBuildingRef(index).buildingType))
-            return;
-
         if (_buildingId != id)
             _confirmDemolish = false;
 
@@ -190,6 +191,7 @@ public class BuildingInfoPopup : BasePopup
         rowOutput.Set(BuildingStatusRules.DescribeOutput(in b));
         rowResidents.Set(b.maxOccupancy > 0 ? FormatRatio(b.currentOccupancy, b.maxOccupancy) : null);
         rowWorkers.Set(b.maxWorkers > 0 ? FormatRatio(b.currentWorkers, b.maxWorkers) : null);
+        RefreshCrop(in b);
 
         _sb.Clear();
         // GDD 3.7: Trạm gác / Phòng khám thu gom thi thể -> cho người chơi thấy tác dụng
@@ -236,6 +238,50 @@ public class BuildingInfoPopup : BasePopup
         btnDemolish.gameObject.SetActive(canDemolish);
         SetSlab(btnDemolish, _confirmDemolish ? slabRed : slabLight, _confirmDemolish);
         txtDemolish.text = _confirmDemolish ? "Xác nhận phá?" : "Phá dỡ";
+    }
+
+    /// <summary>Nông trại / vườn thuốc: cây đang trồng + giai đoạn, nút chọn cây (cây đang trồng tô xanh).</summary>
+    private void RefreshCrop(in BuildingData b)
+    {
+        bool hasCrop = FarmCropRules.HasCropSlot(b.buildingType);
+        if (cropButtons != null)
+            cropButtons.SetActive(hasCrop);
+        if (!hasCrop)
+        {
+            rowCrop?.Set(null);
+            return;
+        }
+
+        string crop;
+        if (BuildingRules.IsUnderConstruction(in b))
+            crop = b.cropType == CropType.None
+                ? "Chọn cây để trồng khi xây xong"
+                : $"Sẽ trồng {FarmCropRules.GetCropName(b.cropType)}";
+        else if (b.cropType == CropType.None)
+            crop = $"<color={Bad}>Đất trống - chọn cây</color>";
+        else
+            crop = $"{FarmCropRules.GetCropName(b.cropType)} · giai đoạn {b.cropStage + 1}/{FarmCropRules.StageCount}";
+        rowCrop?.Set(crop);
+
+        if (btnRice != null)
+            SetSlab(btnRice, b.cropType == CropType.Rice ? slabGreen : slabLight, b.cropType == CropType.Rice);
+        if (btnDrug != null)
+            SetSlab(btnDrug, b.cropType == CropType.Drug ? slabGreen : slabLight, b.cropType == CropType.Drug);
+    }
+
+    private void Plant(CropType crop)
+    {
+        if (!TryGetBuilding(_buildingId, out int index))
+            return;
+
+        ref BuildingData farm = ref _placement.buildingManager.GetBuildingRef(index);
+        if (!FarmCropRules.HasCropSlot(farm.buildingType) || farm.cropType == crop)
+            return;
+
+        FarmCropRules.Plant(ref farm, crop);
+        _placement.RefreshFarmVisual(farm.buildingID);
+        GameEvents.Post(EventID.FarmCropChanged, farm.buildingID);
+        Refresh();
     }
 
     /// <summary>Nền nút dạng phiến (mockup V2); nền xanh / đỏ thì chữ trắng.</summary>

@@ -65,6 +65,17 @@ public static partial class PopupPrefabBuilder
     // POPUP THÔNG TIN (góc trái, dưới cột thông báo)
     // ==========================================
 
+    /// <summary>Chỉ dựng lại popup thông tin công trình, không đụng các popup khác.</summary>
+    [MenuItem("Tools/LordSimulation/Popups/Rebuild Building Info Popup")]
+    public static void RebuildBuildingInfo()
+    {
+        if (UISkin.Instance == null)
+            return;
+        EnsureFolder();
+        InTempScene(() => Save(BuildBuildingInfo()));
+        AddressablesSetup.SetupPopupGroup();
+    }
+
     private static BuildingInfoPopup BuildBuildingInfo()
     {
         // Mockup_BuildingInfo: rộng 400, cao theo nội dung, neo góc trái dưới cột thông báo
@@ -141,6 +152,20 @@ public static partial class PopupPrefabBuilder
         var rowOutput = InfoRow(panel, "Sản lượng", rowHeight);
         var rowResidents = InfoRow(panel, "Cư dân", rowHeight);
         var rowWorkers = InfoRow(panel, "Công nhân", rowHeight);
+        var rowCrop = InfoRow(panel, "Cây trồng", rowHeight);
+
+        // Nông trại / vườn thuốc: chọn cây (ẩn với công trình khác)
+        RectTransform crops = UIWidgets.Rect(panel, "Crops");
+        LayoutElement cropsLayout = crops.gameObject.AddComponent<LayoutElement>();
+        cropsLayout.minHeight = cropsLayout.preferredHeight = 50f;
+        HorizontalLayoutGroup cropRow = crops.gameObject.AddComponent<HorizontalLayoutGroup>();
+        cropRow.spacing = 12f;
+        cropRow.padding = new RectOffset(0, 0, 4, 0);
+        cropRow.childControlWidth = cropRow.childControlHeight = true;
+        cropRow.childForceExpandWidth = cropRow.childForceExpandHeight = true;
+        Button rice = IconButton(crops, "Rice", "Trồng lúa", null, SlabLight, false, 17f, out _, out _);
+        Button drug = IconButton(crops, "Drug", "Trồng thuốc", null, SlabLight, false, 17f, out _, out _);
+
         InfoSection(panel, "Section_Note", "GHI CHÚ", Ui("V2/Icons/book.png"));
 
         TextMeshProUGUI body = FlowText(panel, "Body", "", 14f, UISkin.Cream, TextAlignmentOptions.TopLeft);
@@ -173,8 +198,11 @@ public static partial class PopupPrefabBuilder
         SetRef(popup, "slabLight", SlabLight);
         SetRef(popup, "slabGreen", SlabGreen);
         SetRef(popup, "slabRed", SlabRed);
-        string[] fields = { "rowType", "rowStatus", "rowRoad", "rowOutput", "rowResidents", "rowWorkers" };
-        var rows = new[] { rowType, rowStatus, rowRoad, rowOutput, rowResidents, rowWorkers };
+        SetRef(popup, "cropButtons", crops.gameObject);
+        SetRef(popup, "btnRice", rice.targetGraphic);
+        SetRef(popup, "btnDrug", drug.targetGraphic);
+        string[] fields = { "rowType", "rowStatus", "rowRoad", "rowOutput", "rowResidents", "rowWorkers", "rowCrop" };
+        var rows = new[] { rowType, rowStatus, rowRoad, rowOutput, rowResidents, rowWorkers, rowCrop };
         for (int i = 0; i < rows.Length; i++)
         {
             SetRef(popup, fields[i] + ".root", rows[i].Item1);
@@ -252,48 +280,6 @@ public static partial class PopupPrefabBuilder
         SetRef(popup, "btnClose", panel.Find("Header/Close").GetComponent<Button>());
         SetRef(popup, "txtTitle", title);
         SetRef(popup, "txtBody", body);
-        return popup;
-    }
-
-    private static FarmCropPopup BuildFarmCrop()
-    {
-        FarmCropPopup popup = NewPopup<FarmCropPopup>(OrderInfo);
-
-        GameObject panelGo = new GameObject("Root", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup));
-        panelGo.layer = LayerMask.NameToLayer("UI");
-        RectTransform panel = (RectTransform)panelGo.transform;
-        panel.SetParent(popup.transform, false);
-        panel.sizeDelta = new Vector2(RuntimeUIKit.InfoPopupWidth, 230f);
-        RuntimeUIKit.StylePanel(panelGo.GetComponent<Image>());
-
-        VerticalLayoutGroup layout = panelGo.GetComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset(18, 18, 14, 18);
-        layout.spacing = 6f;
-        layout.childControlWidth = true;
-        layout.childControlHeight = true;
-        layout.childForceExpandWidth = true;
-        layout.childForceExpandHeight = false;
-
-        TextMeshProUGUI title = RuntimeUIKit.CreateHeader(panel, Noop);
-        TextMeshProUGUI status = RuntimeUIKit.CreateText(panel, "Status", 16f, FontStyles.Normal, TextAlignmentOptions.Left);
-        status.gameObject.AddComponent<LayoutElement>().preferredHeight = 104f;
-
-        RectTransform buttons = RuntimeUIKit.CreateRow(panel, "Buttons", 36f);
-        Image rice = RuntimeUIKit.CreateButton(buttons, "Rice", "Trồng lúa", Noop);
-        Image drug = RuntimeUIKit.CreateButton(buttons, "Drug", "Trồng thuốc", Noop);
-        RectTransform controls = RuntimeUIKit.CreateRow(panel, "Controls", 30f);
-        Image pause = RuntimeUIKit.CreateButton(controls, "Pause", "Tạm dừng", Noop);
-
-        RuntimeUIKit.SetupInfoPopup(panel);
-
-        SetRootWindow(popup, panelGo, panel);
-        SetRef(popup, "btnClose", panel.Find("Header/Close").GetComponent<Button>());
-        SetRef(popup, "title", title);
-        SetRef(popup, "status", status);
-        SetRef(popup, "riceButton", rice);
-        SetRef(popup, "drugButton", drug);
-        SetRef(popup, "pauseButton", pause);
-        SetRef(popup, "pauseLabel", pause.GetComponentInChildren<TextMeshProUGUI>());
         return popup;
     }
 

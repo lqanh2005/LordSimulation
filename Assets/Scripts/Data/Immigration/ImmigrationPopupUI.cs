@@ -73,6 +73,8 @@ public class ImmigrationPopupUI : BasePopup
     private ImmigrationManager _manager;
     private readonly List<(string label, string value, int icon)> _rows = new List<(string, string, int)>();
     private readonly AgeGroupType[] _memberAges = new AgeGroupType[MaxMembers];
+    private readonly GenderType[] _memberGenders = new GenderType[MaxMembers];
+    private readonly ResidentPose[] _memberPoses = new ResidentPose[MaxMembers];
     private readonly string[] _memberName = new string[MaxMembers];
     private readonly string[] _memberStage = new string[MaxMembers];
     private readonly string[] _memberJob = new string[MaxMembers];
@@ -202,6 +204,8 @@ public class ImmigrationPopupUI : BasePopup
             _memberJob[i] = ResidentInfoPopup.GetProfessionName(m.professionType);
             memberLine[i] = $"{_memberStage[i]} · {_memberJob[i]}";
             NoteFlags notes = FamilyRules.GetVisibleNotes(in m, family.profileLevel);
+            _memberGenders[i] = m.gender;
+            _memberPoses[i] = FamilyRules.PortraitPose(notes);
             if (notes != NoteFlags.None)
                 memberLine[i] += $" · <color=#B8432C>{FamilyRules.DescribeNotes(notes)}</color>";
             // Ghi chú sức khỏe: có vấn đề thì đỏ; hồ sơ cấp 0 chưa thấy gì thì cần khám, cấp cao hơn thì "Không có"
@@ -342,14 +346,27 @@ public class ImmigrationPopupUI : BasePopup
             if (memberBgs[i] != null)
                 memberBgs[i].color = i == _selectedMember ? MemberBgSelected : MemberBg;
 
-        UISkin skin = UISkin.Instance;
         if (portrait != null)
         {
-            Sprite sprite = skin == null ? null
-                : _memberAges[_selectedMember] == AgeGroupType.Child ? skin.portraitKid : skin.portraitAdult;
+            Sprite sprite = PortraitFor(_selectedMember);
             portrait.sprite = sprite;
             portrait.enabled = sprite != null;
         }
+    }
+
+    /// <summary>Chân dung đúng nhân vật (tuổi + giới) trong tư thế theo bệnh tình đang thấy; chưa có ResidentArt thì dùng ảnh cũ.</summary>
+    private Sprite PortraitFor(int member)
+    {
+        UISkin skin = UISkin.Instance;
+        if (skin == null)
+            return null;
+        if (skin.residentArt != null)
+        {
+            Sprite sprite = skin.residentArt.For(_memberAges[member], _memberGenders[member]).Get(_memberPoses[member]);
+            if (sprite != null)
+                return sprite;
+        }
+        return _memberAges[member] == AgeGroupType.Child ? skin.portraitKid : skin.portraitAdult;
     }
 
     /// <summary>Nút "Xem": chọn thành viên rồi bật khung chi tiết "Thành viên · Tên".</summary>
@@ -372,6 +389,9 @@ public class ImmigrationPopupUI : BasePopup
         }
         memberDetailPanel.SetActive(true);
     }
+
+    /// <summary>Khung chi tiết thành viên đang mở (chặn bấm phần hồ sơ bên dưới).</summary>
+    public bool MemberDetailOpen => memberDetailPanel != null && memberDetailPanel.activeSelf;
 
     private void CloseMemberDetail()
     {

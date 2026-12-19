@@ -156,7 +156,7 @@ public class GameHotkeys : MonoBehaviour
     /// <summary>Đóng cửa sổ trên cùng (popup nhỏ trước, cửa sổ lớn sau). Trả về true nếu đã đóng.</summary>
     private bool CloseTopWindow()
     {
-        if (CloseIfOpen<ResidentInfoPopup>() || CloseIfOpen<BuildingInfoPopup>() || CloseIfOpen<FarmCropPopup>()
+        if (CloseIfOpen<ResidentInfoPopup>() || CloseIfOpen<BuildingInfoPopup>()
             || CloseIfOpen<ImmigrationPopupUI>() || CloseIfOpen<MerchantPopup>()
             || CloseIfOpen<ResearchTreePopupController>() || CloseIfOpen<EdictPopupController>()
             || CloseIfOpen<TreasuryWindow>() || CloseIfOpen<StorageWindow>())

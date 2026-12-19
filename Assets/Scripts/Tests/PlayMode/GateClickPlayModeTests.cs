@@ -88,5 +88,56 @@ public class PM_GateClickTests : GameSessionFixture
         yield return MoveTo(point, false);
         Assert.IsFalse(ui.IsOpen, "Đang đặt công trình thì bấm cổng không được mở");
     }
+
+    [UnityTest]
+    public IEnumerator GC03_DanDiCuChoVao_XuatHienOCong()
+    {
+        SetSingleApplicant(HealthyApplicant());
+        Contain.immigrationManager.AcceptCurrent();
+        int index = NewestResidentIndex();
+        yield return null;
+
+        ResidentBase view = null;
+        foreach (ResidentBase v in Object.FindObjectsByType<ResidentBase>(FindObjectsSortMode.None))
+            if (v.isActiveAndEnabled && v.DataIndex == index)
+                view = v;
+        Assert.IsNotNull(view, "Dân mới có hình");
+
+        GridController grid = Object.FindFirstObjectByType<GridController>();
+        Vector3 gate = grid.GridToWorld(grid.GateCell.x, grid.GateCell.y);
+        Vector2 offset = view.transform.position - gate;
+        Assert.Less(offset.magnitude, 1f, "Dân di cư phải đi vào từ Cổng, không hiện giữa làng");
+    }
+
+    [UnityTest]
+    public IEnumerator GC04_DanChet_NamLaiVoiTuTheChet()
+    {
+        SetSingleApplicant(HealthyApplicant());
+        Contain.immigrationManager.AcceptCurrent();
+        int index = NewestResidentIndex();
+        yield return null;
+
+        ResidentBase view = null;
+        foreach (ResidentBase v in Object.FindObjectsByType<ResidentBase>(FindObjectsSortMode.None))
+            if (v.isActiveAndEnabled && v.DataIndex == index)
+                view = v;
+        Assert.IsNotNull(view);
+        Vector3 where = view.transform.position;
+
+        Contain.residentManager.allResidents[index].isAlive = false;
+        Contain.residentManager.NotifyPopulationChanged();
+        yield return null;
+
+        Assert.IsTrue(view.gameObject.activeInHierarchy, "Xác nằm lại, không biến mất ngay");
+        Assert.IsFalse(view.IsBound, "Xác tách khỏi dữ liệu cư dân");
+        Assert.AreEqual(where, view.transform.position);
+        var art = UnityEditor.AssetDatabase.LoadAssetAtPath<ResidentArt>("Assets/Data/ResidentArt.asset");
+        ResidentArt.Character c = art.For(AgeGroupType.Adult, GenderType.Male);
+        ResidentArt.Character f = art.For(AgeGroupType.Adult, GenderType.Female);
+        Sprite pose = view.BodyRenderer.sprite;
+        Assert.IsTrue(System.Array.IndexOf(c.die, pose) >= 0 || System.Array.IndexOf(f.die, pose) >= 0
+            || System.Array.IndexOf(art.kid.die, pose) >= 0 || System.Array.IndexOf(art.elderly.die, pose) >= 0,
+            "Hình là một tư thế chết");
+    }
 }
 #endif

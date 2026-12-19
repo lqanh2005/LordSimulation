@@ -31,14 +31,13 @@ public static partial class PopupPrefabBuilder
             Save(BuildMerchant());
             Save(BuildBuildingInfo());
             Save(BuildResidentInfo());
-            Save(BuildFarmCrop());
             Save(BuildTutorialOverlay());
             Save(BuildImmigration());
             Save(BuildMail());
             Save(BuildLetter());
         });
         AssetDatabase.SaveAssets();
-        Debug.Log("[Popups] Đã dựng 15 popup prefab ở " + Folder);
+        Debug.Log("[Popups] Đã dựng 14 popup prefab ở " + Folder);
     }
 
     private static UISkin Skin => UISkin.Instance;

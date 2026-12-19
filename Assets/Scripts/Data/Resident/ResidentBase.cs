@@ -17,7 +17,11 @@ public class ResidentBase : MonoBehaviour
     [SerializeField] private Animator animator;
     [SerializeField] private RuntimeAnimatorController childController;
     [SerializeField] private RuntimeAnimatorController adultController;
+    [Tooltip("Người lớn nữ (Marry); trống thì dùng adultController")]
+    [SerializeField] private RuntimeAnimatorController adultFemaleController;
     [SerializeField] private RuntimeAnimatorController elderlyController;
+    [Tooltip("Tư thế chết theo nhân vật")]
+    [SerializeField] private ResidentArt art;
     [Tooltip("Art gốc quay mặt sang phải? (sprite hiện tại quay sang trái)")]
     [SerializeField] private bool spritesFaceRight;
     [Tooltip("Art quay lưng (clip *_Back) quay sang phải? Mặc định giả định quay lên-trái")]
@@ -172,7 +176,9 @@ public class ResidentBase : MonoBehaviour
         ApplyProfessionSprite(data.professionType);
         ApplyHealthTint(data.healthStatus);
         AgeGroupType ageGroup = data.GetAgeGroup();
-        ApplyAgeAnimation(ageGroup);
+        _ageGroup = ageGroup;
+        _gender = data.gender;
+        ApplyAgeAnimation(ageGroup, data.gender);
         ApplyAgeScale(ageGroup);
         ApplyOverlay(in data);
 
@@ -357,7 +363,7 @@ public class ResidentBase : MonoBehaviour
             animator.SetBool(IsBackHash, back);
     }
 
-    private void ApplyAgeAnimation(AgeGroupType ageGroup)
+    private void ApplyAgeAnimation(AgeGroupType ageGroup, GenderType gender)
     {
         if (animator == null)
             return;
@@ -366,7 +372,7 @@ public class ResidentBase : MonoBehaviour
         {
             AgeGroupType.Child => childController,
             AgeGroupType.Elderly => elderlyController,
-            _ => adultController
+            _ => gender == GenderType.Female && adultFemaleController != null ? adultFemaleController : adultController
         };
 
         if (controller != null && animator.runtimeAnimatorController != controller)
@@ -418,6 +424,48 @@ public class ResidentBase : MonoBehaviour
         };
 
         transform.localScale = Vector3.one * scale;
+    }
+
+    // ===== Chết: nằm lại tại chỗ với một tư thế chết ngẫu nhiên =====
+    private AgeGroupType _ageGroup;
+    private GenderType _gender;
+
+    /// <summary>
+    /// Tách khỏi dữ liệu cư dân và nằm lại thành xác (tư thế chết ngẫu nhiên của nhân vật).
+    /// False nếu nhân vật không có tư thế chết (khi đó gọi Unbind như cũ).
+    /// </summary>
+    public bool BecomeCorpse()
+    {
+        Sprite pose = art != null ? art.For(_ageGroup, _gender).RandomDie() : null;
+        if (pose == null || spriteRenderer == null)
+            return false;
+
+        DataIndex = -1;
+        gameObject.SetActive(true);
+        ClearPath();
+        _clips = null;
+        if (animator != null)
+            animator.enabled = false;
+        SetIndoors(false);   // Chết trong nhà vẫn để lại xác ở cửa
+        spriteRenderer.enabled = true;
+        spriteRenderer.sprite = pose;
+        spriteRenderer.flipX = Random.value < 0.5f;
+        spriteRenderer.color = healthyColor;
+        if (_statusIcon != null)
+            _statusIcon.enabled = false;
+        _hasStatusIcon = false;
+        name = "Corpse_" + name;
+        return true;
+    }
+
+    /// <summary>Mờ dần trước khi xác được dọn.</summary>
+    public void SetCorpseAlpha(float alpha)
+    {
+        if (spriteRenderer == null)
+            return;
+        Color c = spriteRenderer.color;
+        c.a = alpha;
+        spriteRenderer.color = c;
     }
 
     // ===== Vào trong nhà (giờ ngủ) =====

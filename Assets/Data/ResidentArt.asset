@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c91752da9feb9e41ac8e54e349e4d1c, type: 3}
+  m_Name: ResidentArt
+  m_EditorClassIdentifier: Assembly-CSharp::ResidentArt
+  kid:
+    normal: {fileID: 21300000, guid: 7a2b4ef9be5e7b74b983e1fbad7933f2, type: 3}
+    flu: {fileID: 21300000, guid: daf4120e80d8b4142818507b81a6731c, type: 3}
+    cold: {fileID: 21300000, guid: ea679a19ce648db408e722fc5ce9d30c, type: 3}
+    homeless: {fileID: 21300000, guid: c176e231c8425d34b84bb0e338cb6c37, type: 3}
+    sick: {fileID: 21300000, guid: 9170be633cd37b744a9487bfff92af31, type: 3}
+    die:
+    - {fileID: 21300000, guid: a80bebed35b8621488217958a8756e88, type: 3}
+    - {fileID: 21300000, guid: fa1365c214e4971459d8f1cf4224c1eb, type: 3}
+    - {fileID: 21300000, guid: 0117280e1abf7fc499e9c7fcd9a26498, type: 3}
+  adultMale:
+    normal: {fileID: 21300000, guid: b12af1b648b8d1f4590c5b5bacd17b92, type: 3}
+    flu: {fileID: 21300000, guid: 2d29e87bdf98f044bb0cc0bfc58cac67, type: 3}
+    cold: {fileID: 21300000, guid: 122bd95ff053db7448848d3f014e6e92, type: 3}
+    homeless: {fileID: 21300000, guid: 8b26ebe93262f704b831cdd7da3fe061, type: 3}
+    sick: {fileID: 21300000, guid: 2fa669cc46ab7b04380db011936c0437, type: 3}
+    die:
+    - {fileID: 21300000, guid: dd16da538f256a14f9383939bfe28fd6, type: 3}
+    - {fileID: 21300000, guid: a9ff4dd4782b81242b7e2166adb37f7b, type: 3}
+    - {fileID: 21300000, guid: 430b8eca20c6e814caa55c85c08573d0, type: 3}
+  adultFemale:
+    normal: {fileID: 21300000, guid: c0d5cfab95da6f147a7d1c090ad5b4c1, type: 3}
+    flu: {fileID: 21300000, guid: 10bba984c9c13a44bbef588fbe2cc17a, type: 3}
+    cold: {fileID: 21300000, guid: ac523c53067e76543820db5774d91975, type: 3}
+    homeless: {fileID: 21300000, guid: 60a26147d3e54554fab7257ee2085a00, type: 3}
+    sick: {fileID: 21300000, guid: 1c934fbfea7fb024f98a008b653c587d, type: 3}
+    die:
+    - {fileID: 21300000, guid: 31410aed6b998fc43b104d1d5b91cf1e, type: 3}
+    - {fileID: 21300000, guid: 8b51b0f23b5eb19469205b916f4c7f73, type: 3}
+    - {fileID: 21300000, guid: a2fe9f37aad96dd488b0774400a2eaf8, type: 3}
+  elderly:
+    normal: {fileID: 21300000, guid: f97b9f39dddceb1459092a23357268d5, type: 3}
+    flu: {fileID: 21300000, guid: 630aa3a38137fec499828a456bc4044e, type: 3}
+    cold: {fileID: 21300000, guid: 34b64b9ff5a9fda4ebdf85c40efd1a88, type: 3}
+    homeless: {fileID: 21300000, guid: e2855f24157396d4ba53aeb11da8593f, type: 3}
+    sick: {fileID: 21300000, guid: 52a54e6a225a6b248bdaf802dd18d73c, type: 3}
+    die:
+    - {fileID: 21300000, guid: bb41a62318efc3747a65fb709d12704f, type: 3}
+    - {fileID: 21300000, guid: db72f0fdaea056a459a2f43d052e8031, type: 3}
+    - {fileID: 21300000, guid: d9ec9bbd78c380340b90241d81e1a540, type: 3}

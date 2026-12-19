@@ -103,7 +103,6 @@ public class PlacementManager : MonoBehaviour
     private void Start()
     {
         // Popup prefab cần chạy từ đầu màn chơi (nghe click / sự kiện) - PopupManager nạp qua Addressables
-        PopupManager.Preload<FarmCropPopup>();
         PopupManager.Preload<BuildingInfoPopup>();
         PopupManager.Preload<ResidentInfoPopup>();
         PopupManager.Preload<GameOverPopupController>();

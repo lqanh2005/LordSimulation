@@ -58,8 +58,9 @@ MonoBehaviour:
   gateAccept: {fileID: 21300000, guid: 309a56e39e575834fb425f1a25beedd1, type: 3}
   gateDeny: {fileID: 21300000, guid: 6950f2161e9551843ae0bfd455062769, type: 3}
   gateQuarantine: {fileID: 21300000, guid: 7f8dab490b0191544a422929f1eb97a1, type: 3}
-  portraitAdult: {fileID: 21300000, guid: 32839d195736d5140b3df290fc106454, type: 3}
-  portraitKid: {fileID: 21300000, guid: 7422492ad992ad24190d1c59a9e01fd7, type: 3}
+  portraitAdult: {fileID: 21300000, guid: b12af1b648b8d1f4590c5b5bacd17b92, type: 3}
+  portraitKid: {fileID: 21300000, guid: 7a2b4ef9be5e7b74b983e1fbad7933f2, type: 3}
+  residentArt: {fileID: 11400000, guid: 9ee24380fb042554b874ce06c326d7b3, type: 2}
   dialogFrame: {fileID: 21300000, guid: eb58634b696a7824d8777d615c2149f4, type: 3}
   iconPause: {fileID: 21300000, guid: 446478cba79740140ad53904aaa062b9, type: 3}
   iconSun: {fileID: 21300000, guid: 921c402c00d1f584096aec759050a66d, type: 3}

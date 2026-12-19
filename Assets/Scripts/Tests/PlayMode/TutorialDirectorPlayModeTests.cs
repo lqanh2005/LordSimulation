@@ -156,6 +156,41 @@ public class PM_TutorialDirectorTests : GameSessionFixture
         yield return WaitStep(TutorialStepID.Hud);
     }
 
+    private IEnumerator WaitSub(int sub, float seconds = 2f)
+    {
+        float until = Time.realtimeSinceStartup + seconds;
+        while (Director.SubIndex != sub && Time.realtimeSinceStartup < until)
+            yield return null;
+        Assert.AreEqual(sub, Director.SubIndex, $"Chưa tới bước con {sub}");
+    }
+
+    [UnityTest]
+    public IEnumerator TD06b_XemThanhVien_LaBuocHopLe_QuayLaiThiTiep()
+    {
+        yield return DriveToGateFamily();
+        UIActions.OpenGate();
+        yield return WaitSub(1);
+        for (int i = 0; i < TutorialSteps.GateParts.Length; i++)
+            Director.Next();
+        int members = TutorialSteps.GateParts.Length + 1;
+        Assert.AreEqual(members, Director.SubIndex, "Tới phần thành viên");
+
+        Director.Next();
+        Assert.AreEqual(members, Director.SubIndex, "Phần thành viên phải bấm Xem, không có Tiếp");
+
+        Transform root = PopupManager.Find<ImmigrationPopupUI>().transform;
+        TutorialTargets.Find(root, "MemberRow_0/Btn_View").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+        yield return WaitSub(members + 1);
+        Assert.IsTrue(PopupManager.Find<ImmigrationPopupUI>().MemberDetailOpen);
+
+        Transform detail = TutorialTargets.Find(root, TutorialTargets.GateMemberDetailPanel);
+        TutorialTargets.Find(detail, "Btn_Back").GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+        yield return WaitSub(members + 2);   // Thuế nhập thành
+        Director.Next();
+        Assert.AreEqual(members + 3, Director.SubIndex, "Tới phán quyết");
+        Assert.IsFalse(PopupManager.Find<ImmigrationPopupUI>().MemberDetailOpen, "Khung chi tiết không che nút phán quyết");
+    }
+
     [UnityTest]
     public IEnumerator TD07_ChoVao_Sang6i()
     {

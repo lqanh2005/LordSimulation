@@ -14,8 +14,14 @@ public class TutorialDirector : MonoBehaviour
     private const float ArrivalMinTime = 4f;   // dân được xếp nhà ngay nhưng còn đang đi bộ từ Cổng vào
     private const int FamilySize = 3;
 
+    // Bước con GateFamily: 0 = nút Cổng, 1..GateParts = phần chỉ đọc, rồi thành viên (bấm Xem),
+    // chi tiết thành viên (bấm Quay lại), thuế nhập thành, phán quyết
+    private static readonly int GateMembersSub = TutorialSteps.GateParts.Length + 1;
+    private static readonly int GateDetailSub = GateMembersSub + 1;
+    private static readonly int GateTaxSub = GateDetailSub + 1;
+
     public TutorialStepID Current { get; private set; } = TutorialStepID.Intro;
-    /// <summary>Bước con trong GateFamily (0 = nút Cổng, 1..N = các phần popup, N+1 = phán quyết) và Hud.</summary>
+    /// <summary>Bước con trong GateFamily (xem GateMembersSub...) và Hud.</summary>
     public int SubIndex { get; private set; }
     /// <summary>Đã bắt đầu và chưa kết thúc.</summary>
     public bool Running => _running;
@@ -89,7 +95,8 @@ public class TutorialDirector : MonoBehaviour
                 EnterStep(TutorialStepID.Tents);
                 break;
             case TutorialStepID.GateFamily:
-                if (SubIndex >= 1 && SubIndex <= TutorialSteps.GateParts.Length)
+                // Thành viên / chi tiết thành viên chờ bấm Xem / Quay lại, không có nút Tiếp
+                if ((SubIndex >= 1 && SubIndex < GateMembersSub) || SubIndex == GateTaxSub)
                     SubIndex++;
                 break;
             case TutorialStepID.Hud:
@@ -186,9 +193,18 @@ public class TutorialDirector : MonoBehaviour
 
         bool gateOpen = PopupManager.IsOpen<ImmigrationPopupUI>();
         if (!gateOpen)
+        {
             SubIndex = 0;
-        else if (SubIndex == 0)
+            return Current;
+        }
+        if (SubIndex == 0)
             SubIndex = 1;
+
+        bool detailOpen = MemberDetailOpen();
+        if (SubIndex == GateMembersSub && detailOpen)
+            SubIndex = GateDetailSub;
+        else if (SubIndex == GateDetailSub && !detailOpen)
+            SubIndex = GateTaxSub;
         return Current;
     }
 
@@ -364,17 +380,35 @@ public class TutorialDirector : MonoBehaviour
 
         ImmigrationPopupUI gate = PopupManager.Find<ImmigrationPopupUI>();
         Transform root = gate != null ? gate.transform : null;
-        string[][] parts =
+
+        // Khung chi tiết phủ cả hồ sơ: đang mở thì chỉ dẫn quay lại, bất kể bước con nào
+        if (MemberDetailOpen())
         {
-            TutorialTargets.GatePortrait, TutorialTargets.GateHeader, TutorialTargets.GateInfoRows,
-            TutorialTargets.GateMembers, TutorialTargets.GateEntryTax
-        };
+            Transform detail = TutorialTargets.Find(root, TutorialTargets.GateMemberDetailPanel);
+            Show("gate-detail", title, TutorialSteps.GateMemberDetail, TutorialOverlayMode.UiOnly,
+                () => TutorialTargets.UnionRect(detail, TutorialTargets.GateMemberDetailCard), false);
+            return;
+        }
+
+        string[][] parts = { TutorialTargets.GatePortrait, TutorialTargets.GateHeader, TutorialTargets.GateInfoRows };
         int part = SubIndex - 1;
         if (part < parts.Length)
         {
             string[] names = parts[part];
             Show("gate" + SubIndex, title, TutorialSteps.GateParts[part], TutorialOverlayMode.UiOnly,
                 () => TutorialTargets.UnionRect(root, names), true);
+            return;
+        }
+        if (SubIndex <= GateDetailSub)   // chi tiết đã đóng nhưng chưa kịp chuyển bước con: vẫn chờ bấm Xem
+        {
+            Show("gate-members", title, TutorialSteps.GateMembers, TutorialOverlayMode.UiOnly,
+                () => TutorialTargets.UnionRect(root, TutorialTargets.GateMembers), false);
+            return;
+        }
+        if (SubIndex == GateTaxSub)
+        {
+            Show("gate-tax", title, TutorialSteps.GateEntryTax, TutorialOverlayMode.UiOnly,
+                () => TutorialTargets.UnionRect(root, TutorialTargets.GateEntryTax), true);
             return;
         }
         Show("gate-verdict", title, TutorialSteps.GateVerdict, TutorialOverlayMode.UiOnly,
@@ -505,6 +539,12 @@ public class TutorialDirector : MonoBehaviour
             if (im.waitingApplicants[i].familyID == _familyId)
                 return true;
         return false;
+    }
+
+    private static bool MemberDetailOpen()
+    {
+        ImmigrationPopupUI gate = PopupManager.Find<ImmigrationPopupUI>();
+        return gate != null && gate.MemberDetailOpen;
     }
 
     private bool FamilyAdmitted()

@@ -697,7 +697,7 @@ public class ImmigrationManager : MonoBehaviour
         admitted.hungerMonths = 0;   // Trong hàng chờ hungerMonths = số tháng đã chờ; vào thành thì tính lại đói theo kho
         // Cấp số hiệu mới lớn hơn mọi cư dân + người chờ: trẻ sinh ra có thể đã lấy trùng số của người đang chờ
         admitted.residentID = NextApplicantId();
-        int index = residentManager.AddResident(in admitted);
+        int index = residentManager.AddResidentAtGate(in admitted);
         if (index < 0)
             return false;
 

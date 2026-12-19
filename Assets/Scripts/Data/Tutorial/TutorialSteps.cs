@@ -67,15 +67,22 @@ public static class TutorialSteps
     public const string GateButton =
         "Một gia đình vừa tới Cổng. Bấm <b>Cổng thành</b> (phím <b>G</b>) để kiểm duyệt.";
 
-    /// <summary>Các phần của popup Cổng (bước con 1..N, có nút Tiếp).</summary>
+    /// <summary>Các phần chỉ đọc đầu popup Cổng (bước con 1..N, có nút Tiếp).</summary>
     public static readonly string[] GateParts =
     {
         "Người đứng đầu gia đình đang chờ. \"Đang chờ\" là số gia đình ngoài tường - chờ lâu họ sẽ đói và bỏ đi.",
         "Tên hộ và <b>cấp hồ sơ</b>. Nghiên cứu Khám sơ bộ để thấy thêm ghi chú như sốt, ho, đi qua vùng có dịch.",
         "Thông tin gia đình: số người, tài sản, ghi chú sức khỏe. Phát ban đỏ là dấu hiệu Sốt Đỏ.",
-        "Từng thành viên - bấm <b>Xem</b> để xem tuổi, nghề và sức khỏe của từng người.",
-        "Thuế nhập thành: thu một phần tài sản của người mới vào. Thuế cao thì đầy kho nhưng mất Uy tín.",
     };
+
+    public const string GateMembers =
+        "Danh sách thành viên. Bấm <b>Xem</b> ở một người để xem tuổi, nghề và sức khỏe.";
+
+    public const string GateMemberDetail =
+        "Chi tiết từng người: tuổi, nghề và ghi chú sức khỏe. Bấm <b>Quay lại hồ sơ</b> để tiếp tục.";
+
+    public const string GateEntryTax =
+        "Thuế nhập thành: thu một phần tài sản của người mới vào. Thuế cao thì đầy kho nhưng mất Uy tín.";
 
     public const string GateVerdict =
         "Quyết định cho cả nhà: <b>Cho vào</b> (thêm dân, +Uy tín) hoặc <b>Từ chối</b> (-Uy tín). Cách ly cần Trạm cách ly - hiện chưa có.";

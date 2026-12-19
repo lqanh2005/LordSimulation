@@ -207,8 +207,11 @@ public static class UISkinSetup
         skin.gateAccept = S("V2/Icons/21334.png");
         skin.gateDeny = S("V2/Icons/123125.png");
         skin.gateQuarantine = S("V2/Icons/2123.png");
-        skin.portraitAdult = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Texture/Resident/Old/IDLE/Asset 1.png");
-        skin.portraitKid = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Texture/Resident/Kid/Idle/Asset 1.png");
+        // Chân dung từ ResidentArt (Tools > Resident > Setup Sprites & Animations dựng và gán lại)
+        ResidentArt residentArt = AssetDatabase.LoadAssetAtPath<ResidentArt>(ResidentSpriteSetup.ArtPath);
+        skin.residentArt = residentArt;
+        skin.portraitAdult = residentArt != null ? residentArt.adultMale.normal : null;
+        skin.portraitKid = residentArt != null ? residentArt.kid.normal : null;
         skin.dialogFrame = S("Generated/V2/Dialog_Frame.png");
 
         // ---- Icon HUD (theo Mockup_GamePlay) ----

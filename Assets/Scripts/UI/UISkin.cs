@@ -85,6 +85,7 @@ public class UISkin : ScriptableObject
     public Sprite gateQuarantine;
     public Sprite portraitAdult;
     public Sprite portraitKid;
+    public ResidentArt residentArt;  // Chân dung theo nhân vật + tư thế bệnh (Tools > Resident > Setup Sprites & Animations)
     public Sprite dialogFrame;       // hộp thoại xác nhận: nền xám viền vàng mảnh
 
     [Header("Icon HUD")]

@@ -490,12 +490,7 @@ public class ResidentManager : MonoBehaviour
             return;
 
         if (arriveCell.HasValue)
-        {
-            if (gridController == null)
-                gridController = FindFirstObjectByType<GridController>();
-            if (gridController != null)
-                _spawnAtOverride = gridController.GridToWorld(arriveCell.Value.x, arriveCell.Value.y);
-        }
+            _spawnAtOverride = CellWorldOrNull(arriveCell.Value);
 
         int nextId = PeekMaxResidentId() + 1;
         // GDD v0.3: tuổi nén, Adult = 3–14 năm trong game
@@ -527,6 +522,27 @@ public class ResidentManager : MonoBehaviour
 
         NotifyPopulationChanged();
         _spawnAtOverride = null;
+    }
+
+    /// <summary>
+    /// Thêm dân di cư: hình xuất hiện ở Cổng thành rồi tự đi tới nhà / chỗ được xếp
+    /// (lúc thêm chưa có nhà -> AddResident thường sẽ đặt hình ở chỗ tụ tập của người vô gia cư giữa làng).
+    /// </summary>
+    public int AddResidentAtGate(in ResidentData newResident)
+    {
+        if (gridController == null)
+            gridController = FindFirstObjectByType<GridController>();
+        _spawnAtOverride = gridController != null ? CellWorldOrNull(gridController.GateCell) : null;
+        int index = AddResident(in newResident);
+        _spawnAtOverride = null;
+        return index;
+    }
+
+    private Vector3? CellWorldOrNull(Vector2Int cell)
+    {
+        if (gridController == null)
+            gridController = FindFirstObjectByType<GridController>();
+        return gridController != null ? gridController.GridToWorld(cell.x, cell.y) : (Vector3?)null;
     }
 
     public int PeekMaxResidentId()
@@ -979,9 +995,14 @@ public class ResidentManager : MonoBehaviour
             ref ResidentData data = ref GetResidentRef(view.DataIndex);
             if (!data.isAlive)
             {
+                _activeVisuals.RemoveAt(i);
+                if (view.BecomeCorpse())
+                {
+                    _corpses.Add((view, Time.unscaledTime + CorpseSeconds));
+                    continue;
+                }
                 view.Unbind();
                 SimplePool2.Despawn(view.gameObject);
-                _activeVisuals.RemoveAt(i);
                 continue;
             }
 
@@ -1099,12 +1120,55 @@ public class ResidentManager : MonoBehaviour
         }
 
         _activeVisuals.Clear();
+        ClearCorpses();
     }
 
     private void Update()
     {
         using (TickCommutesMarker.Auto())
             TickVisualCommutes();
+        TickCorpses();
+    }
+
+    // Xác nằm lại chỗ chết (tư thế chết ngẫu nhiên) rồi mờ dần; số thi thể thật do CrisisManager tính theo tháng
+    private const float CorpseSeconds = 12f;
+    private const float CorpseFadeSeconds = 2f;
+    private readonly List<(ResidentBase view, float despawnAt)> _corpses = new List<(ResidentBase, float)>();
+
+    private void TickCorpses()
+    {
+        float now = Time.unscaledTime;
+        for (int i = _corpses.Count - 1; i >= 0; i--)
+        {
+            (ResidentBase view, float despawnAt) = _corpses[i];
+            if (view == null)
+            {
+                _corpses.RemoveAt(i);
+                continue;
+            }
+            float left = despawnAt - now;
+            if (left > 0f)
+            {
+                if (left < CorpseFadeSeconds)
+                    view.SetCorpseAlpha(left / CorpseFadeSeconds);
+                continue;
+            }
+            _corpses.RemoveAt(i);
+            view.Unbind();
+            SimplePool2.Despawn(view.gameObject);
+        }
+    }
+
+    private void ClearCorpses()
+    {
+        foreach ((ResidentBase view, _) in _corpses)
+        {
+            if (view == null)
+                continue;
+            view.Unbind();
+            SimplePool2.Despawn(view.gameObject);
+        }
+        _corpses.Clear();
     }
 
     private void TickVisualCommutes()
@@ -1402,6 +1466,9 @@ public class ResidentManager : MonoBehaviour
         int id = data.residentID;
         bool hasHouse = TryResolveBuildingGoal(data.assignedHouseID, id, 0, out CommuteGoal house, out BuildingType houseType);
         bool hasWork = TryResolveBuildingGoal(data.assignedWorkID, id, 1, out CommuteGoal work, out _);
+
+        // Tới chỗ làm / chỗ chữa bệnh thì vào trong (ẩn hình) như mọi công trình, kể cả Nông trại (ruộng không có tường che)
+        work.indoors = true;
 
         // 1. Bệnh nhân được xếp vào Phòng khám: nằm ở đó cả ngày
         if (hasWork && ResidentAssignmentRules.NeedsClinicCare(in data))

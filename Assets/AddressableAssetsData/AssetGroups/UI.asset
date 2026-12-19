@@ -105,12 +105,6 @@ MonoBehaviour:
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
     m_FolderGuid: 
-  - m_GUID: bd65bfccc51114142b6ae220c33e2914
-    m_Address: Popup/FarmCropPopup
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-    m_FolderGuid: 
   - m_GUID: c01a2d3fe866eda48b48f860e8ebd328
     m_Address: Popup/LetterWindow
     m_ReadOnly: 0
