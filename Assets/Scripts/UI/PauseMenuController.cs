@@ -52,6 +52,10 @@ public class PauseMenuController : BasePopup
         if (btnSettings != null) btnSettings.onClick.AddListener(OpenSettings);
         if (btnMainMenu != null) btnMainMenu.onClick.AddListener(GoToMainMenu);
         if (btnExit != null) btnExit.onClick.AddListener(ExitGame);
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Trang web không tự thoát được (đóng tab là xong) -> ẩn nút
+        if (btnExit != null) btnExit.gameObject.SetActive(false);
+#endif
     }
 
     private void OnEnable()

@@ -21,6 +21,10 @@ public class HomeController : MonoBehaviour
         if (btnLoad != null) btnLoad.onClick.AddListener(OpenLoad);
         if (btnSettings != null) btnSettings.onClick.AddListener(SettingsPopup.Open);
         if (btnQuit != null) btnQuit.onClick.AddListener(QuitGame);
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Trang web không tự thoát được (đóng tab là xong) -> ẩn nút
+        if (btnQuit != null) btnQuit.gameObject.SetActive(false);
+#endif
     }
 
     private void Start()

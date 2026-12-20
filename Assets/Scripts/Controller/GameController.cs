@@ -47,7 +47,7 @@ public class GameController : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
 
-        Application.targetFrameRate = 60;
+        SettingsPopup.ApplySavedDisplaySettings();
         if (saveLoadManager != null)
             saveLoadManager.Init();
 

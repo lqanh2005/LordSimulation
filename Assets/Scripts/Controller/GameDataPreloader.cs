@@ -44,6 +44,7 @@ public class GameDataPreloader
         Add("Đang đọc cài đặt...", 1f, ApplySettings);
         Add("Đang kiểm tra bản lưu...", 1f, () => ScanSaves(owner.saveLoadManager));
         Add("Đang nạp giao diện...", 2f, LoadSkin);
+        Add("Đang nạp cửa sổ...", 2f, LoadPopups);
         Add("Đang chuẩn bị phông chữ...", 4f, WarmFonts);
         Add("Đang nạp bản đồ...", 3f, LoadMap);
         Add("Đang nạp dữ liệu thành trì...", 1f, WarmCatalogs);
@@ -107,8 +108,7 @@ public class GameDataPreloader
 
     private static IEnumerator ApplySettings()
     {
-        QualitySettings.vSyncCount = PlayerPrefs.GetInt(SettingsPopup.PrefVSync, 0);
-        Application.targetFrameRate = PlayerPrefs.GetInt(SettingsPopup.PrefFpsLimit, 60);
+        SettingsPopup.ApplySavedDisplaySettings();
         AudioListener.volume = MusicManager.MasterVolume;
         yield break;
     }
@@ -138,6 +138,24 @@ public class GameDataPreloader
         }
         if (handle.Status != AsyncOperationStatus.Succeeded)
             Debug.LogWarning("[Preloader] Không nạp được UISkin qua Addressables — dùng dự phòng.");
+    }
+
+    /// <summary>Nạp sẵn prefab của mọi popup: WebGL không chờ đồng bộ được (GameAssets.LoadSync chỉ trả về asset đã nạp xong).</summary>
+    private IEnumerator LoadPopups()
+    {
+        Type[] types = PopupManager.AllTypes;
+        var handles = new AsyncOperationHandle<GameObject>[types.Length];
+        for (int i = 0; i < types.Length; i++)
+            handles[i] = GameAssets.LoadAsync<GameObject>(PopupManager.KeyOf(types[i]));
+
+        for (int i = 0; i < handles.Length; i++)
+        {
+            while (!handles[i].IsDone)
+                yield return null;
+            if (handles[i].Status != AsyncOperationStatus.Succeeded)
+                Debug.LogError($"[Preloader] Không nạp được popup '{PopupManager.KeyOf(types[i])}'.");
+            _stepFraction = (i + 1f) / handles.Length;
+        }
     }
 
     private IEnumerator WarmFonts()

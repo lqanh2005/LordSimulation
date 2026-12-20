@@ -13,6 +13,19 @@ public static class PopupManager
 {
     public const string KeyPrefix = "Popup/";
 
+    /// <summary>
+    /// Mọi popup prefab - màn Loading nạp bất đồng bộ trước (GameDataPreloader). WebGL không nạp đồng bộ được,
+    /// thiếu popup ở đây thì Get&lt;T&gt;() lỗi trên web. Thêm popup mới thì thêm vào danh sách (PopupPreloadTests kiểm tra).
+    /// </summary>
+    public static readonly Type[] AllTypes =
+    {
+        typeof(ImmigrationPopupUI), typeof(BuildingInfoPopup), typeof(ConfirmDialog), typeof(EdictPopupController),
+        typeof(EmergencyCard), typeof(GameOverPopupController), typeof(LetterWindow), typeof(MailWindow),
+        typeof(MerchantPopup), typeof(NoticeWindow), typeof(PauseMenuController), typeof(ResearchTreePopupController),
+        typeof(ResidentInfoPopup), typeof(SaveLoadWindow), typeof(SettingsPopup), typeof(StorageWindow),
+        typeof(TreasuryWindow), typeof(TutorialOverlay),
+    };
+
     private static readonly Dictionary<Type, BasePopup> Instances = new Dictionary<Type, BasePopup>();
     // Thứ tự mở gần nhất (cuối = trên cùng) để xếp sortingOrder trong cùng tầng
     private static readonly List<BasePopup> Order = new List<BasePopup>();

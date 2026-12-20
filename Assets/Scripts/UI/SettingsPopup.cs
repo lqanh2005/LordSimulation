@@ -42,9 +42,17 @@ public class SettingsPopup : BasePopup
 
     /// <summary>Áp V-Sync / giới hạn FPS đã lưu ngay khi game khởi động.</summary>
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-    private static void ApplySavedDisplaySettings()
+    public static void ApplySavedDisplaySettings()
     {
         QualitySettings.vSyncCount = PlayerPrefs.GetInt(PrefVSync, 0);
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // Web: chưa tự chọn giới hạn thì để trình duyệt điều phối khung hình (requestAnimationFrame), mượt hơn ép 60
+        if (!PlayerPrefs.HasKey(PrefFpsLimit))
+        {
+            Application.targetFrameRate = -1;
+            return;
+        }
+#endif
         Application.targetFrameRate = PlayerPrefs.GetInt(PrefFpsLimit, DefaultFps);
     }
 
